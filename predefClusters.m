@@ -1,0 +1,69 @@
+%% Predefined clusters script
+
+clc
+clear
+close all
+
+area_length = 100;
+area_width = 100;
+
+num_AP = 16;
+num_UE = 15;
+
+num_AP_rows = floor(sqrt(num_AP));
+num_AP_cols = ceil(sqrt(num_AP));
+
+x_spacing = area_length / (num_AP_cols + 1);
+y_spacing = area_width / (num_AP_rows + 1);
+
+AP_positions_x = zeros(1, num_AP);
+AP_positions_y = zeros(1, num_AP);
+
+APclusters = zeros(1, num_AP);
+
+idx = 1;
+for row = 1:num_AP_rows
+    for col = 1:num_AP_cols
+        AP_positions_x(idx) = col * x_spacing;
+        AP_positions_y(idx) = row * y_spacing;
+        idx = idx + 1;
+        if idx > num_AP
+            break;
+        end
+    end
+end
+
+UE_positions_x = area_length * rand(1, num_UE);
+UE_positions_y = area_width * rand(1, num_UE);
+
+APclusters = APclusters + (AP_positions_x < area_width/2 & AP_positions_y < area_length/2);
+APclusters = APclusters + 2*(AP_positions_x < area_width/2 & AP_positions_y > area_length/2);
+APclusters = APclusters + 3*(AP_positions_x > area_width/2 & AP_positions_y < area_length/2);
+APclusters = APclusters + 4*(AP_positions_x > area_width/2 & AP_positions_y > area_length/2);
+
+distances = computePairwiseDist(AP_positions_x, AP_positions_y, UE_positions_x, UE_positions_y, 10);
+[UEclusters, clustMat] = assignPredefinedClusters(distances, APclusters);
+%% plotting
+figure;
+hold on;
+
+rectangle('Position', [0, 0, area_length, area_width], 'EdgeColor', 'k', 'LineWidth', 2);
+axis([0 area_length 0 area_width]);
+
+scatter(AP_positions_x, AP_positions_y, [], APclusters, 'filled', 'v', 'SizeData', 80,...
+        'MarkerEdgeColor', 'k','DisplayName', 'APs');
+scatter(UE_positions_x, UE_positions_y, [], UEclusters, 'filled', 'o', 'SizeData', 80, ...
+       'MarkerEdgeColor', 'k', 'DisplayName', 'UEs');
+
+xlabel(['X Position (', num2str(area_length), ' m)']);
+ylabel(['Y Position (', num2str(area_length), ' m)']);
+title('Cell-free massive MIMO with Fixed AP Placement in Grid');
+
+legend('APs', 'UEs');
+
+grid on;
+
+disp('AP positions (x, y):');
+disp([AP_positions_x' AP_positions_y']);
+disp('UE positions (x, y):');
+disp([UE_positions_x' UE_positions_y']);

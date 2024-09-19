@@ -31,12 +31,15 @@ function distances = computePairwiseDist(APx, APy, UEx, UEy, elevation)
     L = length(APx);
     K = length(UEx);
 
-    % Make sure the vectors are both row or column (avoid broadcasting)
-    reshape(UEy, size(UEx));
-    reshape(APy, size(APx))
+    % Shape them so that UEs are row vectors and APs are column to
+    % broadcast to a LxK mare
+    UEx = reshape(UEx, 1, K);
+    UEy = reshape(UEy, 1, K);
+    APx = reshape(APx, L, 1);
+    APy = reshape(APy, L, 1);
     
     posAPs = APx + 1j*APy;
     posUEs = UEx + 1j*UEy;
 
-    distances = sqrt(elevation^2 + abs(posAPs-posUEs.').^2);
+    distances = sqrt(elevation^2 + abs(posAPs-posUEs).^2);
 end
