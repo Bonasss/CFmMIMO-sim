@@ -1,4 +1,4 @@
-function distances = computePairwiseDist(APx, APy, UEx, UEy, elevation)
+function distances = computePairwiseDist(APx, APy, UEx, UEy, elevation, squareLength)
     % Compute the pairwise distances between L APs and K users, returns 
     % an LxK matrix whose element (l, k) is the distance between AP l and
     % UE k
@@ -38,8 +38,18 @@ function distances = computePairwiseDist(APx, APy, UEx, UEy, elevation)
     APx = reshape(APx, L, 1);
     APy = reshape(APy, L, 1);
     
-    posAPs = APx + 1j*APy;
-    posUEs = UEx + 1j*UEy;
+    % Compute wrapped x distances
+    xdistsSquare = abs(APx - UEx);
+    xdistsWrapped = squareLength - xdistsSquare;
+    xmask = xdistsWrapped < xdistsSquare;
+    xdists = xdistsWrapped.*(xmask) + xdistsSquare.*(~xmask);
+    % Compute wrapped y distances
+    ydistsSquare = abs(APy - UEy);
+    ydistsWrapped = squareLength - ydistsSquare;
+    ymask = ydistsWrapped < ydistsSquare;
+    ydists = ydistsWrapped.*ymask + ydistsSquare.*(~ymask);
+    % Compute the horizontal square distances
+    horizontal = xdists.^2 + ydists.^2;
 
-    distances = sqrt(elevation^2 + abs(posAPs-posUEs).^2);
+    distances = sqrt(elevation^2 + horizontal);
 end
