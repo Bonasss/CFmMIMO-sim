@@ -144,3 +144,21 @@ xlabel("UE power [mW]")
 ylabel("NMSE")
 legend("NMSE for clusters", "NMSE all APs")
 grid on
+
+%% Precoding & Power Allocation
+D = D_change(num_AP,num_UE,numAntennas,clustMat);
+
+rho = Power_Allocation(num_AP,num_UE,clustMat,gainOverNoisedB,rho_max);
+
+w = MR_precoding(num_AP,num_UE,numAntennas,D,hhat,rho);
+
+%% SE
+
+noise = 1;
+
+[SE,signal_power,interf,SINR] = SE_calculate(num_AP,num_UE,hhat,D,w,noise,prelogFactor);
+
+
+
+
+

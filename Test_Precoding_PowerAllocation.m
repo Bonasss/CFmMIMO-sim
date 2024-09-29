@@ -8,8 +8,8 @@ close all
 % Parameter definition
 squareLength = 100;
 
-num_AP = 16;
-num_UE = 15;
+num_AP = 30;
+num_UE = 20;
 numAntennas = 4;
 distanceVertical = 10;
 
@@ -87,7 +87,7 @@ grid on;
 tau_c = 300; % Length of coherence block
 tau_p = 15; % Length of pilot sequences
 prelogFactor = (1-tau_p/tau_c);
-rho_max = 200; % Total downlink transmit power per AP (mW)
+rho_max = 200e-3; % Total downlink transmit power per AP (mW)
 bw = 20e6; % Bandwidth in Hz
 noiseFigure = 7; % Noise figure in dB
 alpha = 36.7; % Path loss exponent
@@ -98,7 +98,7 @@ ASD_theta = deg2rad(1);
 antennaSpacing = 1/2;
 
 % pilotIndex = randi([1, tau_p], num_UE, 1);  % Randomly assign pilot indices
-pilotIndex = 1:15;
+pilotIndex = 1:num_UE;
 
 seed = 1; 
 
@@ -113,11 +113,12 @@ seed = 1;
 [gainOverNoisedB, R, h] = channelModelingWithRayleigh(...
     num_AP, num_UE, numAntennas, bw, noiseFigure, alpha, constantTerm, sigma_sf, distances, seed);
 B = zeros(numAntennas, numAntennas, num_AP, num_UE);
+C = zeros(numAntennas, numAntennas, num_AP, num_UE);
 
 % Channel estimate
 gainOverNoiseLin = db2pow(gainOverNoisedB);
 
-etas = 10:5:100;
+etas = linspace(10e-3,100e-3,1000);
 NMSEs = zeros(size(etas));
 clustNMSEs = zeros(size(etas));
 
@@ -127,7 +128,7 @@ hhat = zeros(numAntennas, num_AP, num_UE);
 for l=1:num_AP
     for k=1:num_UE
     corrMat = pilotCorrelMat(k, tau_p, pilotIndex, eta, R(:, :, l, :), 1);
-    [B(:,:, l, k), hhat(:, l, k)] = estimateChannel(eta, tau_p, ...
+    [B(:,:, l, k), C(:,:,l,k), hhat(:, l, k)] = estimateChannel(eta, tau_p, ...
                                     squeeze(R(:, :, l, k)), corrMat, h(:,l,k));
     end
 end
@@ -140,23 +141,62 @@ figure
 plot(etas, clustNMSEs)
 hold on
 plot(etas, NMSEs)
-xlabel("UE power [mW]")
+xlabel("UE power [W]")
 ylabel("NMSE")
 legend("NMSE for clusters", "NMSE all APs")
 grid on
 
 %% Precoding & Power Allocation
+
+p = 100e-3; % Total uplink transmit power per UE (W)
+
+noise = -174 + 10*log10(bw) + noiseFigure; 
+noise = 10^((noise) / 10) * 1e-3;
+
 D = D_change(num_AP,num_UE,numAntennas,clustMat);
 
 rho = Power_Allocation(num_AP,num_UE,clustMat,gainOverNoisedB,rho_max);
 
-w = MR_precoding(num_AP,num_UE,numAntennas,D,hhat,rho);
+% MR Precoding
+w_MR = MR_precoding(num_AP,num_UE,numAntennas,D,hhat,rho);
+
+% L-MMSE Precoding
+w_LMMSE = LMMSE_precoding(num_AP,num_UE,numAntennas,D,hhat,C,rho,p,noise);
+
+% LP-MMSE Precoding
+w_LPMMSE = LPMMSE_precoding(num_AP,num_UE,numAntennas,D,hhat,C,rho,p,noise,clustMat);
 
 %% SE
 
-noise = 1;
+[SE_MR,SINR_MR] = SE_calculate(num_AP,num_UE,hhat,D,w_MR,noise,prelogFactor);
 
-[SE,signal_power,interf,SINR] = SE_calculate(num_AP,num_UE,hhat,D,w,noise,prelogFactor);
+[SE_LMMSE,SINR_LMMSE] = SE_calculate(num_AP,num_UE,hhat,D,w_LMMSE,noise,prelogFactor);
+
+[SE_LPMMSE,SINR_LPMMSE] = SE_calculate(num_AP,num_UE,hhat,D,w_LPMMSE,noise,prelogFactor);
+
+SE_MR_sorted = sort(SE_MR);
+CDF_MR = (1:length(SE_MR_sorted)) / length(SE_MR_sorted);
+
+SE_LMMSE_sorted = sort(SE_LMMSE);
+CDF_LMMSE = (1:length(SE_LMMSE_sorted)) / length(SE_LMMSE_sorted);
+
+SE_LPMMSE_sorted = sort(SE_LPMMSE);
+CDF_LPMMSE = (1:length(SE_LPMMSE_sorted)) / length(SE_LPMMSE_sorted);
+
+figure;
+plot(SE_MR_sorted, CDF_MR, 'r-', ...    
+     SE_LMMSE_sorted, CDF_LMMSE, 'b--', ... 
+     SE_LPMMSE_sorted, CDF_LPMMSE, 'k:', 'LineWidth', 2); 
+xlabel('Spectral Efficiency (bps/Hz)');
+ylabel('CDF');
+title('CDF of Spectral Efficiency for UEs');
+legend('MR', 'L-MMSE', 'LP-MMSE');
+grid on;
+
+
+
+
+
 
 
 

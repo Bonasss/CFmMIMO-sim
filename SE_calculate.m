@@ -1,6 +1,6 @@
 % SE
 
-function [SE,signal_power,interf_sum,SINR] = SE_calculate(L,K,h,D,w,noise,prelogFactor)
+function [SE,SINR] = SE_calculate(L,K,h,D,w,noise,prelogFactor)
 
     signal = zeros(K,1);
     signal_power = zeros(K,1);

@@ -17,13 +17,17 @@ Reference Code：
 ### Precoding with Power Allocation
 Authors: Xiaoyi Zhang, Xu Wang
 
-This repository implements the uplink and downlink processing for Maximum Ratio (MR) precoding and the power allocation in cell-free MIMO systems. 
+We have developed several fundamental functions for precoding and implemented three distributed precoding schemes: MR precoding, L-MMSE precoding, and LP-MMSE precoding. We also modified the output parameter of estimateChannel() to obtain sufficient data.
 
-We have developed functions for both uplink and downlink to calculate the signal power and incoherent interference received by each UE after applying MR precoding and power allocation, as well as the coherent interference between UEs.
+In Test_Precoding_PowerAllocation.m, we compare these three precoding schemes by plotting the CDFs of the SE of UEs.
 
 Reference Code：
-- **MR_precoding_downlink.m**
-- **MR_precoding_uplink.m**
+- **D_change.m**
+- **Power_Allocation.m**
+- **SE_calculate.m**
+- **MR_precoding.m**
+- **LMMSE_precoding.m**
+- **LPMMSE_precoding.m**
 
 ### Scenario generation
 
