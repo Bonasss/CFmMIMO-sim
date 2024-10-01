@@ -3,7 +3,7 @@
 clc
 clear
 close all
-
+addpath("../functions/")
 %% Scenario
 % Parameter definition
 squareLength = 1000;
@@ -85,8 +85,8 @@ grid on;
 
 %% Channel modeling
 
-tau_c = 200; % Length of coherence block
-tau_p = 10; % Length of pilot sequences
+tau_c = 300; % Length of coherence block
+tau_p = 15; % Length of pilot sequences
 prelogFactor = (1-tau_p/tau_c);
 rho_max = 200e-3; % Total downlink transmit power per AP (mW)
 bw = 20e6; % Bandwidth in Hz
@@ -104,7 +104,7 @@ seed = 1;
     noiseFigure, alpha, distances,constantTerm, sigma_sf, seed);
 
 B = zeros(numAntennas, numAntennas, num_AP, num_UE);
-
+C = zeros(numAntennas, numAntennas, num_AP, num_UE);
 R = zeros(numAntennas,numAntennas,num_AP, num_UE);
 
 % for l = 1:num_AP

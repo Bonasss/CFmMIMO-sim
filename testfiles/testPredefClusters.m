@@ -6,6 +6,7 @@
 clc
 clear
 close all
+addpath("../functions/")
 
 % Parameter definition
 area_length = 100;
