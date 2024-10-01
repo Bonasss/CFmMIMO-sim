@@ -1,4 +1,5 @@
 function w = LMMSE_precoding(L, K, N, D, h, C, rho, p, ULnoiseVar)
+
     % L: Number of APs
     % K: Number of UEs
     % N: Number of antennas per AP

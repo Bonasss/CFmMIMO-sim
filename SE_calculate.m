@@ -1,46 +1,52 @@
 % SE
 
-function [SE,SINR] = SE_calculate(L,K,h,D,w,noise,prelogFactor)
+function [SE,SINR, signal, interf] = SE_calculate(L,K,N,h,D,w,noise,prelogFactor)
 
-    signal = zeros(K,1);
-    signal_power = zeros(K,1);
-    interf = zeros(K,1);
-    interf_sum = zeros(K,1);
+% INPUT:
+% L:number of APs
+% K:number of UEs
+% N:number of antennas
+% h:Small-scale Fading Coefficients
+% D:clustMat
+% w:Precoding vector of LP-MMSE precoding
+% noise:Variance of the uplink additive noise
+% prelogFactor:prelogFactor = (1-tau_p/tau_c)
 
-    % SINR
+% Output:
+% SE:SE of each UE
+% SINR:SINR of each UE
+interf_n = zeros(K,K);
+signal = zeros(K,1);
+interf = zeros(K,1);
 
-    for k = 1:K
 
-        for l = 1:L
-
-            signal(k) = signal(k) + mean(h(:,l,k)' * D(:,:,l,k) * w(:,l,k));
+for l = 1:L
+        
+        %Extract channel realizations from all UEs to AP l
+        Hallj = reshape(h(:, l, :), [N, K]);
+        
+        
+        %Extract which UEs are served by AP l
+        servedUEs = find(D(l,:)==1);
+        
+        
+        %Go through all UEs served by the AP
+        for ind = 1:length(servedUEs)
+            
+            %Extract UE index
+            k = servedUEs(ind);
+            
+            %Compute realizations of the terms inside the expectations
+            %of the signal and interference terms in Corollary 6.3
+            signal(k) = signal(k) + (Hallj(:,k)'*w(:,l,k));
+            interf_n(:,k) = interf_n(:,k) + Hallj'*w(:,l,k);
 
         end
-
-        signal_power(k) = abs(signal(k)) ^ 2;
-
-    end
-
-    for k = 1:K
-
-        for i = 1:K
-    
-            for l = 1:L
-    
-                interf(k) = interf(k) + h(:,l,k)' * D(:,:,l,i) * w(:,l,i);
-    
-            end
-    
-            interf_mean = mean(abs(interf(k))^2);
-
-            interf_sum(k) = interf_sum(k) + interf_mean;
-    
-        end
-
-    end
-
-    SINR = signal_power ./ (interf_sum + noise - signal_power);
-
-    SE = prelogFactor .* log2(1+SINR);
+        
+end
+signal = abs(signal).^2;
+interf = interf + sum(abs(interf_n).^2,2);
+SINR = signal ./ (interf - signal) + noise;
+SE = prelogFactor .* real(log2(1+SINR));
 
 end

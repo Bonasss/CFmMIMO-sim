@@ -1,5 +1,20 @@
 function w = LPMMSE_precoding(L, K, N, D, h, C, rho, p, noise, clustMat)
 
+% Input: 
+% L:Number of APs
+% K:Number of UEs
+% N:Number of Antennas
+% D:Diagonal matrices determining which APs communicate with which UEs.( page 205 )
+% h:Channel Estimation Matrix
+% C:Channel estimation error covariance
+% rho:Transmit power that AP l assigns to UE k
+% p:Uplink transmit power per UE
+% noise:Variance of the uplink additive noise
+% clustMat:(l,k) = 1 if AP l  serves UE k 
+
+% Output:
+% w:Precoding vector of LP-MMSE precoding
+
     w = zeros(N, L, K);  % Pre-coding vectors
     w_LPMMSE = zeros(N, L, K);
     sum = zeros(N,N,L);
