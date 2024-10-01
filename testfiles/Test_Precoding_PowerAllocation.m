@@ -100,26 +100,12 @@ antennaSpacing = 1/2;
 
 seed = 1; 
 
-[finalGain_dB, gainOverNoisedB, h] = channelModeling(num_AP, num_UE, numAntennas, bw, ...
+[finalGain_dB, gainOverNoisedB, h, R] = channelModeling(num_AP, num_UE, numAntennas, bw, ...
     noiseFigure, alpha, distances,constantTerm, sigma_sf, seed);
 
 B = zeros(numAntennas, numAntennas, num_AP, num_UE);
 C = zeros(numAntennas, numAntennas, num_AP, num_UE);
-R = zeros(numAntennas,numAntennas,num_AP, num_UE);
 
-% for l = 1:num_AP
-%     for k = 1:num_UE
-%         R(:,:,l,k) = eye(numAntennas);
-%     end
-% end
-
-h = permute(h, [3, 1, 2]);
-
-for l = 1:num_AP
-    for k = 1:num_UE
-        R(:,:,l,k) = h(:,l,k) * h(:,l,k)';
-    end
-end
 
 %% Channel estimate
 
