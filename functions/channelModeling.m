@@ -75,5 +75,17 @@ function [finalGain_dB, gainOverNoisedB, h] = channelModeling(num_AP, num_UE, nu
    % Combine large-scale fading and Rayleigh fading for each AP-UE pair and antenna
     finalGainLinear = gainLinear .* abs(h).^2; % Element-wise multiplication for large scale * Rayleigh fading per antenna
     finalGain_dB = 10 * log10(finalGainLinear); % Convert linear gain to dB
+    
+    %R matrix from cell_free book page.  221
+    R = zeros(numAntennas,numAntennas,num_AP, num_UE);
+    % R = reshape(gainLinear, 1, 1, num_AP, num_UE).*repmat(eye(numAntennas), 1, 1, num_AP, num_UE);
+
+    h = permute(h, [3, 1, 2]);
+
+    for l = 1:num_AP
+        for k = 1:num_UE
+            R(:,:,l,k) = h(:,l,k) * h(:,l,k)';
+        end
+    end
 
 end
