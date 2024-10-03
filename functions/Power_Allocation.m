@@ -5,7 +5,7 @@ function rho = Power_Allocation(L,K,D,gain,rho_max)
 % Input: 
 % L:Number of APs
 % K：Number of UEs
-% D：(l,k) = 1 if AP l  serves UE k 
+% D：(l,k) = 1 if AP l serves UE k 
 % gain:Gain between AP and UE
 % rho_max:Total downlink transmit power per AP
 
