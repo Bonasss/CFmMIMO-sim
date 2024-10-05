@@ -106,6 +106,55 @@ seed = 1;
 B = zeros(numAntennas, numAntennas, num_AP, num_UE);
 C = zeros(numAntennas, numAntennas, num_AP, num_UE);
 
+%plot
+figure;
+scatter(distances_flat, gainOverNoisedB_flat, 'b', 'filled');
+title('Gain Over Noise (dB) vs Distances');
+xlabel('Distances');
+ylabel('Gain Over Noise (dB)');
+grid on;
+
+%repmat matrix
+distances_3d = repmat(distances, 1, 1, 4);
+[flattened_data1, flattened_data2] = flatten_matrices(finalGain_dB, distances_3d);
+
+figure;
+scatter(flattened_data2, flattened_data1, 'b', 'filled');
+title('finalGain_dB vs Distances');
+xlabel('Distances');
+ylabel('Gain Over Noise (dB)');
+grid on;
+
+% Shadow Fading histogram
+figure;
+shadowFading = sigma_sf * randn(num_AP, num_UE); 
+histogram(shadowFading(:), 'Normalization', 'pdf'); 
+title('Shadow Fading Distribution');
+xlabel('Shadow Fading (dB)');
+ylabel('Probability Density');
+grid on;
+
+hold on;
+x_shadow = linspace(min(shadowFading(:)), max(shadowFading(:)), 100);
+y_shadow = normpdf(x_shadow, 0, sigma_sf); 
+plot(x_shadow, y_shadow, 'r--', 'LineWidth', 2); %
+hold off;
+
+% Rayleigh Fading histogram
+rayleighFading = abs(h(:)); 
+figure;
+histogram(rayleighFading, 'Normalization', 'pdf'); 
+title('Rayleigh Fading Amplitude Distribution');
+xlabel('Amplitude');
+ylabel('Probability Density');
+grid on;
+
+hold on;
+x_rayleigh = linspace(0, max(rayleighFading), 100);
+rayleighPDF = (x_rayleigh/1^2) .* exp(-x_rayleigh.^2/(2*1)); 
+plot(x_rayleigh, rayleighPDF, 'r--', 'LineWidth', 2); 
+hold off;
+
 
 %% Channel estimate
 
