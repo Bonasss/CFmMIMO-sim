@@ -22,5 +22,3 @@ elseif ~all(all(totalAllocatedPower >= rho_max - tol))
 else
     disp("Test passed")
 end
-
-

@@ -2,6 +2,8 @@ clc
 clear
 close all
 
+addpath("..\functions\")
+
 %% Scenario
 % Parameter definition
 squareLength = 1000;
