@@ -112,24 +112,50 @@ distances_flat = distances(:);
 gainOverNoisedB_flat = gainOverNoisedB(:);
 finalGain_dB_flat = finalGain_dB(:);
 
+distances_expanded = repmat(distances, [1, 1, numAntennas]);
+distances_expanded = permute(distances_expanded, [3, 1, 2]); %  (numAntennas x num_AP x num_UE)
+
+% Expand Distances and Channel Gain to 1d
+distances_flat1 = distances_expanded(:);
+channelGain_flat1 = finalGain_dB(:);
+
+% plot
 figure;
-scatter(distances_flat, gainOverNoisedB_flat, 'b', 'filled');
+scatter(distances_flat1, channelGain_flat1, '.');
+xlabel('Distances(m)');
+ylabel('ChannelGain（dB）');
+title('Total Gain vs Distances');
+grid on;
+
+figure;
+scatter(distances_flat, gainOverNoisedB_flat, '.');
 title('Gain Over Noise (dB) vs Distances');
 xlabel('Distances');
 ylabel('Gain Over Noise (dB)');
 grid on;
+% extract real and imag of h
+h_real = real(h(:));
+h_imag = imag(h(:));
+h_abs = abs(h(:));
 
-%repmat matrix
-distances_3d = repmat(distances, 1, 1, 4);
-[flattened_data1, flattened_data2] = flatten_matrices(finalGain_dB, distances_3d);
+xmin = 0;
+xmax = 2;
 
+% plot PDF of Rayleigh
+r = linspace(xmin, xmax, 20);
+sigma = sqrt(1/2);
+pdf_rayleigh = (r / sigma^2) .* exp(-r.^2 / (2 * sigma^2));
+
+% plot PDF
 figure;
-scatter(flattened_data2, flattened_data1, 'b', 'filled');
-title('finalGain_dB vs Distances');
-xlabel('Distances');
-ylabel('Gain Over Noise (dB)');
-grid on;
-
+histogram(h_abs, 50, 'Normalization', 'pdf', 'BinLimits', [xmin, xmax]);
+hold on;
+plot(r, pdf_rayleigh, 'r', 'LineWidth', 2);
+xlim([xmin, xmax]);
+title('Histogram of h Amplitude and Theoretical Rayleigh Distribution');
+xlabel('Amplitude');
+ylabel('Probability Density');
+legend('Actual Data', 'Theoretical Rayleigh Distribution');
 % Shadow Fading histogram
 figure;
 shadowFading = sigma_sf * randn(num_AP, num_UE); 
@@ -144,22 +170,6 @@ x_shadow = linspace(min(shadowFading(:)), max(shadowFading(:)), 100);
 y_shadow = normpdf(x_shadow, 0, sigma_sf); 
 plot(x_shadow, y_shadow, 'r--', 'LineWidth', 2); %
 hold off;
-
-% Rayleigh Fading histogram
-rayleighFading = abs(h(:)); 
-figure;
-histogram(rayleighFading, 'Normalization', 'pdf'); 
-title('Rayleigh Fading Amplitude Distribution');
-xlabel('Amplitude');
-ylabel('Probability Density');
-grid on;
-
-hold on;
-x_rayleigh = linspace(0, max(rayleighFading), 100);
-rayleighPDF = (x_rayleigh/1^2) .* exp(-x_rayleigh.^2/(2*1)); 
-plot(x_rayleigh, rayleighPDF, 'r--', 'LineWidth', 2); 
-hold off;
-
 
 %% Channel estimate
 
