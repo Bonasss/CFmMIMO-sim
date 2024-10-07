@@ -107,6 +107,11 @@ B = zeros(numAntennas, numAntennas, num_AP, num_UE);
 C = zeros(numAntennas, numAntennas, num_AP, num_UE);
 
 %plot
+
+distances_flat = distances(:);
+gainOverNoisedB_flat = gainOverNoisedB(:);
+finalGain_dB_flat = finalGain_dB(:);
+
 figure;
 scatter(distances_flat, gainOverNoisedB_flat, 'b', 'filled');
 title('Gain Over Noise (dB) vs Distances');
