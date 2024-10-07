@@ -1,4 +1,4 @@
-function [finalGain_dB, gainOverNoisedB, h] = channelModeling(num_AP, num_UE, numAntennas, bw, noiseFigure, alpha, distances,constantTerm, sigma_sf, seed)
+function [finalGain_dB, gainOverNoisedB, h, R] = channelModeling(num_AP, num_UE, numAntennas, bw, noiseFigure, alpha, distances,constantTerm, sigma_sf, seed)
 % Input
 %num_AP  Number of APs
 %num_UE  Number of UEs

@@ -9,11 +9,11 @@ close all
 addpath("../functions/")
 
 % Parameter definition
-area_length = 100;
-area_width = 100;
+area_length = 1000;
+area_width = 1000;
 
 num_AP = 16;
-num_UE = 15;
+num_UE = 15000;
 
 num_AP_rows = floor(sqrt(num_AP));
 num_AP_cols = ceil(sqrt(num_AP));
@@ -51,7 +51,9 @@ APclusters = APclusters + 3*(AP_positions_x > area_width/2 & AP_positions_y < ar
 APclusters = APclusters + 4*(AP_positions_x > area_width/2 & AP_positions_y > area_length/2);
 
 % Compute the distance of each UE from each AP
-distances = computePairwiseDist(AP_positions_x, AP_positions_y, UE_positions_x, UE_positions_y, 10);
+distances = computePairwiseDist(AP_positions_x, AP_positions_y, ...
+                                UE_positions_x, UE_positions_y, ...
+                                10, area_length);
 % Assign the UEs to the cluster of the AP closest to them
 [UEclusters, clustMat] = assignPredefinedClusters(distances, APclusters);
 %% plotting

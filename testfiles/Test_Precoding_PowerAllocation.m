@@ -120,7 +120,7 @@ distances_3d = repmat(distances, 1, 1, 4);
 
 figure;
 scatter(flattened_data2, flattened_data1, 'b', 'filled');
-title('finalGain_dB vs Distances');
+title('finalGain\_dB vs Distances');
 xlabel('Distances');
 ylabel('Gain Over Noise (dB)');
 grid on;

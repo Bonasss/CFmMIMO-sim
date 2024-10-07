@@ -22,7 +22,7 @@ function [B, hhat,C] = estimateChannel(UEpow, pilotLen, rayMat, corrMat, h)
     B = UEpow * pilotLen * rayMat * (corrMat \ rayMat);   
     C = rayMat - B;
     % Generate channel estimate errors
-    err = C * sqrt(0.5) * (randn(N, 1) + 1i * randn(N, 1));
+    err = chol(C) * sqrt(0.5) * (randn(N, 1) + 1i * randn(N, 1));
     % Generate channel estimate
     hhat = h + err;
 end

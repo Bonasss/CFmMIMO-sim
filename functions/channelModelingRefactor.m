@@ -14,9 +14,9 @@ function [R, h, noiseVardbW] = channelModelingRefactor(numAP, numUE, numAntennas
 
     % Set default values for arguments based on 3GPP UMi
     arguments
-        numAP
-        numUE
-        numAntennas
+        numAP 
+        numUE 
+        numAntennas 
         AP2UEdist
         BW = 1e6
         noiseFigure = 7
@@ -26,7 +26,7 @@ function [R, h, noiseVardbW] = channelModelingRefactor(numAP, numUE, numAntennas
     end
 
 %------------------------------------------------------------------------------------
-%   Generate &Initalize
+% Generate &Initalize
 % Define simulation parameters
 noiseVardbW = -204 + 10*log10(BW) + noiseFigure; % Noise power in dBW
 
@@ -50,7 +50,7 @@ for k = 1:numUE
     R(:, :, :, k) = reshape(gainLin, 1, 1, numAP).*repmat(eye(numAntennas), 1, 1, numAP);
 
     % Generate small-scale Rayleigh fading (complex Gaussian with zero mean)
-    h(:, :, k) = sqrt(gainLin'/2) .* (randn(numAntennas, numAP) + 1i * randn(numAntennas, numAP)); % Rayleigh fading (complex)
+    h(:, :, k) = sqrt(gainLin'/2) .* (randn(numAntennas, numAP) + 1i * randn(numAntennas, numAP));
 end
 
 gainOverNoiseLin = db2pow(gaindB);
