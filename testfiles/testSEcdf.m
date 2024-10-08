@@ -1,4 +1,5 @@
-%% 
+% Script that evaluates CDF of SE for different precoding methods
+% The pilot assignment is random 
 
 clc
 clear
@@ -6,6 +7,7 @@ close all
 
 addpath("..\functions\")
 rng(42)
+
 %% Scenario
 % Parameter definition
 squareLength = 1000;
@@ -24,8 +26,6 @@ noiseFigure = 7;                % Noise figure in dB
 alpha = 36.7;                   % Path loss exponent
 constantTerm = -30.5;           % Constant term in path loss model
 sigma_sf = 4;                   % Shadow fading standard deviation
-ASD_varphi = deg2rad(1);
-ASD_theta = deg2rad(1);
 antennaSpacing = 1/2;
 
 num_AP_rows = floor(sqrt(num_AP));
@@ -89,7 +89,7 @@ for i=1:Nsim
     C = zeros(numAntennas, numAntennas, num_AP, num_UE);  % Estimate error correlation matrix
 
 
-    [R, h, noiseVardbW] = channelModelingRefactor(num_AP, num_UE, numAntennas, distances, ...
+    [R, h, noiseVardbW] = channelModeling(num_AP, num_UE, numAntennas, distances, ...
          bw, noiseFigure, alpha, constantTerm, sigma_sf);
     
     %% Channel estimate   
@@ -139,14 +139,10 @@ for i=1:Nsim
 
     [SE_LPMMSE,SINR_LPMMSE] = SE_calculate(num_AP,num_UE,numAntennas,...
         hhat,clustMat,w_LPMMSE,noiseLin,prelogFactor);
-
-    % [SE_ZF,SINR_ZF] = SE_calculate(num_AP,num_UE, numAntennas, h,...
-    %     clustMat,w_ZF,noiseLin,prelogFactor);
-
+    
+    % Save the results to compute statistics
     SE_MRs = [SE_MRs; SE_MR];
-
     SE_LMMSEs = [SE_LMMSEs; SE_LMMSE];
-
     SE_LPMMSEs = [SE_LPMMSEs; SE_LPMMSE]; 
 
 end

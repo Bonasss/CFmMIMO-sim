@@ -13,7 +13,7 @@ area_length = 1000;
 area_width = 1000;
 
 num_AP = 16;
-num_UE = 15000;
+num_UE = 15;
 
 num_AP_rows = floor(sqrt(num_AP));
 num_AP_cols = ceil(sqrt(num_AP));

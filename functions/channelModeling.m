@@ -1,91 +1,67 @@
-function [finalGain_dB, gainOverNoisedB, h, R] = channelModeling(num_AP, num_UE, numAntennas, bw, noiseFigure, alpha, distances,constantTerm, sigma_sf, seed)
-% Input
-%num_AP  Number of APs
-%num_UE  Number of UEs
-%numAntennas
-%bw  Bandwidth in Hz
-%noiseFigure     Noise figure in dB
-%alpha   Path loss exponent
-%distances Distances matrix of APs and UEs
-%constantTerm    Constant term in path loss model
-%sigma_sf    Shadow fading standard deviation
+function [R, h, noiseVardbW] = channelModeling(numAP, numUE, numAntennas, AP2UEdist, ...
+                                                                BW, noiseFigure, alpha, constantTerm, sigmaSf)
+    % This function generates channel gains for a multi-user MIMO system with uncorrelated Rayleigh fading.
+    % The model used is 3GPP urban microcellular (UMi) NLOS scenario.
+    % INPUT:
+    % ---------------------------------------------------
+    % numAP : Number of APs
+    % numUE : Number of UEs
+    % numAntennas : Number of antennas per AP
+    % UE2APdist : LxK matrix of Distance between UEs and APs
+    % BW : Bandwidth in Hz
+    % noiseFigure : Noise figure in dB
+    % alpha : Path loss exponent
+    % constantTerm : Constant term in path loss model
+    % sigmaSf : Shadow fading standard deviation
+    % OUTPUT:
+    % ----------------------------------------------------
+    % R : N x N x L x K Spatial correlation matrix collection between all UEs and APs
+    % h : N x L x K channel realizations
+    % noiseVardBW: scalar channel noise variance in dBW
 
-%Output
-%finalGain_dB  3-Dimension Matrix(AP,UE,Antenna)
-%gainOverNoisedB Large-Scale Fading without Small-scale Fading
-%h  Small-scale Fading Coefficients
-
-
-
-    %% Set the seed for reproducibility
-    if seed > 0
-        rng(seed)
+    % Set default values for arguments based on 3GPP UMi
+    arguments
+        numAP 
+        numUE 
+        numAntennas 
+        AP2UEdist
+        BW = 1e6
+        noiseFigure = 7
+        alpha = 36.7
+        constantTerm = -30.5
+        sigmaSf = 4
     end
 
-    %% Initial
-    % Define simulation parameters
-    noiseVariancedBm = -174 + 10*log10(bw) + noiseFigure; % Noise power in dBm
-    c = 3e8; % Speed of light in meters/second
-    frequency = bw; % Approximate the bandwidth as the carrier frequency in Hz
-    lambda = c / frequency; % Wavelength in meters
-    d = lambda / 2; % Antenna spacing (half wavelength)
+%------------------------------------------------------------------------------------
+% Generate &Initalize
+% Define simulation parameters
+noiseVardbW = -204 + 10*log10(BW) + noiseFigure; % Noise power in dBW
 
-    % Initialize output variables
-    gainOverNoisedB = zeros(num_AP, num_UE);
-    h = zeros(num_AP, num_UE, numAntennas); % Small-scale fading coefficients for each AP-UE link, N antennas per AP
-    finalGain_dB = zeros(num_AP, num_UE, numAntennas); % Initialize final gain as a 3D matrix (L x K x N)
+%------------------------------------------------------------------------------------
 
-     % Correlation matrix for antennas (N x N)
-    correlationMatrix = zeros(numAntennas, numAntennas);
-    for i = 1:numAntennas
-        for j = 1:numAntennas
-            correlationMatrix(i, j) = exp(-abs(i - j) * d / lambda); % Exponential correlation model
-        end
-    end
-   
+% Initialize output variables
+gaindB = zeros(numAP, numUE);
+h = zeros(numAntennas, numAP, numUE); % Small-scale fading coefficients (Rayleigh)
+R = zeros(numAntennas, numAntennas, numAP, numUE);
 
-    %% Channel Modeling
+% Loop over each UE
+for k = 1:numUE
     % Generate shadow fading for each AP-UE pair (shadowing in dB)
-    shadowing = sigma_sf * randn(num_AP, num_UE); % L x K matrix for shadowing
-
+    shadowing = sigmaSf * randn(numAP, 1);
+    
     % Compute the large-scale fading (path loss) in dB
-    gainOverNoisedB = constantTerm - alpha * log10(distances) + shadowing - noiseVariancedBm;
-    gainLinear = 10.^(gainOverNoisedB / 10); % Convert dB to linear scale
+    gaindB(:, k) = constantTerm - alpha * log10(AP2UEdist(:, k)) + shadowing;
+    % Convert to linear power gain
+    gainLin = db2pow(gaindB(:, k));
+    % % Compute the spatial correlation matrices (in this case diagonal since uncorrelated Rayleigh) 
+    R(:, :, :, k) = reshape(gainLin, 1, 1, numAP).*repmat(eye(numAntennas), 1, 1, numAP);
 
-    % Generate small-scale Rayleigh fading with antenna correlation
-    % Cholesky decomposition to generate correlated Rayleigh fading
-    cholMatrix = chol(correlationMatrix, 'lower');
+    % Generate small-scale Rayleigh fading (complex Gaussian with zero mean)
+    h(:, :, k) = sqrt(gainLin'/2) .* (randn(numAntennas, numAP) + 1i * randn(numAntennas, numAP));
+end
 
-    % Generate uncorrelated Rayleigh fading for all AP-UE pairs and antennas
-    uncorrelatedRayleigh = (1/sqrt(2)) * (randn(num_AP, num_UE, numAntennas) + 1i * randn(num_AP, num_UE, numAntennas)); % L x K x N matrix for Rayleigh fading
-
-    % Apply the correlation matrix using Cholesky decomposition for all APs and UEs
-   for k = 1:num_UE
-    % Extract the Rayleigh fading for all antennas and APs for the current UE
-    uncorrelatedRayleigh2D = squeeze(uncorrelatedRayleigh(:, k, :)); % L x N matrix
-    
-    % Apply the correlation matrix to each AP (L x N) * (N x N) = (L x N)
-    h2D = uncorrelatedRayleigh2D * cholMatrix;
-    
-    % Reshape back to 3D matrix (L x 1 x N)
-    h(:, k, :) = reshape(h2D, [num_AP, 1, numAntennas]);
-   end
-
-
-   % Combine large-scale fading and Rayleigh fading for each AP-UE pair and antenna
-    finalGainLinear = gainLinear .* abs(h).^2; % Element-wise multiplication for large scale * Rayleigh fading per antenna
-    finalGain_dB = 10 * log10(finalGainLinear); % Convert linear gain to dB
-    
-    %R matrix from cell_free book page.  221
-    R = zeros(numAntennas,numAntennas,num_AP, num_UE);
-    % R = reshape(gainLinear, 1, 1, num_AP, num_UE).*repmat(eye(numAntennas), 1, 1, num_AP, num_UE);
-
-    h = permute(h, [3, 1, 2]);
-
-    for l = 1:num_AP
-        for k = 1:num_UE
-            R(:,:,l,k) = h(:,l,k) * h(:,l,k)';
-        end
-    end
+gainOverNoiseLin = db2pow(gaindB);
+% Compute the spatial correlation matrix (in this case diagonal since uncorrelated Rayleigh)
+R = reshape(gainOverNoiseLin, 1, 1, numAP, numUE).*repmat(eye(numAntennas), 1, 1, numAP, numUE);
 
 end

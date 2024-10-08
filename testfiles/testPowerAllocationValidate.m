@@ -1,4 +1,5 @@
 % Small test for power allocation
+% Checks the total allocated power does not exceed maximum power
 
 clc
 clear 
