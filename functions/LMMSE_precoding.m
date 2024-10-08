@@ -20,10 +20,8 @@ function w = LMMSE_precoding(L, K, N, D, h, C, rho, p, ULnoiseVar)
         R_inv = inv(R_inv);
 
         for k = 1:K
-            w_LMMSE = p * R_inv * D(:, :, l, k) * h(:, l, k);
-
-            E_w = mean(norm(w_LMMSE)^2);
-            w(:, l, k) = sqrt(rho(l,k)) * w_LMMSE / sqrt(E_w);
+            w_LMMSE = p * R_inv * D(:, :, l, k) * h(:, l, k);    
+            w(:, l, k) = sqrt(rho(l,k)) * w_LMMSE / norm(w_LMMSE);
         end
     end
 

@@ -16,7 +16,6 @@ function w = LPMMSE_precoding(L, K, N, D, h, C, rho, p, noise, clustMat)
 % w:Precoding vector of LP-MMSE precoding
 
     w = zeros(N, L, K);  % Pre-coding vectors
-    w_LPMMSE = zeros(N, L, K);
     sum = zeros(N,N,L);
 
     for l = 1:L
@@ -38,11 +37,8 @@ function w = LPMMSE_precoding(L, K, N, D, h, C, rho, p, noise, clustMat)
         
         for l = 1:L
 
-            w_LPMMSE(:,l,k) = p * inv(sum(:,:,l)) * D(:, :, l, k) * h(:, l, k);
-
-            E_w = mean(norm(w_LPMMSE(:,l,k))^2);
-
-            w(:, l, k) = sqrt(rho(l,k)) * w_LPMMSE(:,l,k) / sqrt(E_w);
+            w_LPMMSE= p * inv(sum(:,:,l)) * D(:, :, l, k) * h(:, l, k);
+            w(:, l, k) = sqrt(rho(l,k)) * w_LPMMSE / norm(w_LPMMSE);
 
         end
 

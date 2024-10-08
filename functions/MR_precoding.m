@@ -11,8 +11,7 @@ function w = MR_precoding(L,K,N,D,h,rho)
 
             w_MR(:,l,k) = D(:,:,l,k) * h(:,l,k);
 
-            E_w = mean(norm(w_MR(:,l,k))^2);
-            w(:,l,k) = sqrt(rho(l,k)) * w_MR(:,l,k) / sqrt(E_w);
+            w(:,l,k) = sqrt(rho(l,k)) * w_MR(:,l,k) ./ norm(w_MR(:, l, k));
 
         end
 
