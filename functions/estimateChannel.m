@@ -1,4 +1,4 @@
-function [B, hhat] = estimateChannel(UEpow, pilotLen, rayMat, corrMat, h)
+function [B, hhat,C] = estimateChannel(UEpow, pilotLen, rayMat, corrMat, h)
     % Generate a channel estimate for an AP by sampling a complex normal
     % distribution with covariance matrix dependent on channel statistics
     % N = number of antennas on the AP
