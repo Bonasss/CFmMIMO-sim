@@ -1,7 +1,28 @@
 function [psi, B, C, hhat, NMSEs] = estimateAllChannels(numAP, numUE, numAntennas, R, h, ...
                                                         tau_p, pilotIndex, eta, noisePower, noiseFormat)
-
-    % Function that estimates all channels between
+    % Function that estimates all channels. Based on section 4.2 of Massive
+    % MIMO book
+    % Inputs:
+    % --------------------
+    % numAP : no of APs
+    % numUE : no of UEs
+    % numAntennas : no of Antennas on each AP
+    % R : N xN x L x K spatial correlation matrices
+    % h : N x L x K channel realizations
+    % tau_p : length of pilot sequence
+    % pilotIndex : vector of length numUE, each element is the pilot index
+    % for a user
+    % eta : UE UL power in linear units
+    % noisePower : white noise variance, default in dbw
+    % noiseFormat (optional) : string indicating the format of noise power,
+    % possible values are "dbw" (default) | "w" | "dbm"
+    % Outputs:
+    % --------------------
+    % psi = N x N x L x K collection of pilot correlation matrices
+    % B = N x N x L x K   collection of channel estimate covariance matrices
+    % C = N x N x L x K collection of channel estimate error covariance matrices
+    % hhat = N x L x K  generated channel estimates
+    % NMSEs = L x K matrix of NMSE of channel estimate for each AP/UE pair
 
     arguments
         numAP 

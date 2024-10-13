@@ -5,6 +5,28 @@ function [psi, B, C, hhat, NMSEs] = estimateCollectiveChannel(numAP, numUE, numA
     % Takes clustering into consideration, since each AP will only estimate
     % the channels of the APs it serves.
     % Based on section 4.3.2 of Massive MIMO book.
+    % Inputs:
+    % --------------------
+    % numAP : no of APs
+    % numUE : no of UEs
+    % numAntennas : no of Antennas on each AP
+    % R : N xN x L x K spatial correlation matrices
+    % h : N x L x K channel realizations
+    % pilotLen : length of pilot sequence
+    % clustMat : L x K matrix of 0s and 1s. If element in position (l, k) = 1, AP l serves UE k 
+    % pilotIndex : vector of length numUE, each element is the pilot index
+    % for a user
+    % eta : UE UL power in linear units
+    % noisePower : white noise variance, default in dbw
+    % noiseFormat (optional) : string indicating the format of noise power,
+    % possible values are "dbw" (default) | "w" | "dbm"
+    % Outputs:
+    % --------------------
+    % psi = N x N x L x K collection of pilot correlation matrices
+    % B = N x N x L x K   collection of channel estimate covariance matrices
+    % C = N x N x L x K collection of channel estimate error covariance matrices
+    % hhat = N x L x K  generated channel estimates
+    % NMSEs = L x K matrix of NMSE of channel estimate for each AP/UE pair
 
     arguments
         numAP 
@@ -20,6 +42,7 @@ function [psi, B, C, hhat, NMSEs] = estimateCollectiveChannel(numAP, numUE, numA
         noiseFormat string = "dbw"
     end
 
+    % Checking noise format is among the valid formats
     if noiseFormat == "dbw"
         noiseVar = db2pow(noisePower);
     elseif noiseFormat == "w"
@@ -29,7 +52,8 @@ function [psi, B, C, hhat, NMSEs] = estimateCollectiveChannel(numAP, numUE, numA
     else
         error("Noise format not valid!")
     end
-
+    
+    % preallocate outputs
     hhat = zeros(numAntennas, numAP, numUE);
     psi = zeros(numAntennas, numAntennas, numAP, numUE);
     B = zeros(numAntennas, numAntennas, numAP, numUE);
