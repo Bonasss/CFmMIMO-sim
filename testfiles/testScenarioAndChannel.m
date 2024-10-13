@@ -80,11 +80,6 @@ legend('APs', 'UEs');
 
 grid on;
 
-% disp('AP positions (x, y):');
-% disp([AP_positions_x' AP_positions_y']);
-% disp('UE positions (x, y):');
-% disp([UE_positions_x' UE_positions_y']);
-
 %% Channel modeling
 
 tau_c = 100; % Length of coherence block
@@ -105,63 +100,32 @@ pilotIndex1 = mod(1:num_UE, 8);
 pilotIndex2 = mod(1:num_UE, tau_p);
 
 % Channel modeling
-% APpositions = AP_positions_x + 1i*AP_positions_y;
-% UEpositions = UE_positions_x + 1i*UE_positions_y;
-% [gainOverNoisedB, R] = channelModelingFromScenario( ...
-%     numAntennas, APpositions, UEpositions, distanceVertical, bw, noiseFigure, alpha, constantTerm, ...
-%     sigma_sf, ASD_varphi, ASD_theta, antennaSpacing, seed);
-
-% Channel modeling
 [R, h, noiseVardbW] = channelModeling(...
     num_AP, num_UE, numAntennas, distances);
 B = zeros(numAntennas, numAntennas, num_AP, num_UE);
 
 % Channel estimate
 etas = logspace(-6, 2);
-% thNMSEs = zeros(length(etas), num_AP, num_UE);
-% thContNMSEs = zeros(length(etas), num_AP, num_UE);
-
-thNMSEs = zeros(length(etas), 1);
-thContNMSEs = zeros(length(etas), 1);
+thNMSEs = zeros(length(etas), num_AP, num_UE);
+thContNMSEs = zeros(length(etas), num_AP, num_UE);
 
 for eta = etas
 
-%     [~, ~, ~, hhat1, NMSEs1] = estimateAllChannels(num_AP, num_UE, numAntennas, R, h, ...
-%                                               8, pilotIndex1, eta, noiseVardbW);
-%     [~, ~, ~, hhat2, NMSEs2] = estimateAllChannels(num_AP, num_UE, numAntennas, R, h, ...
-%                                               tau_p, pilotIndex2, eta, noiseVardbW);
-% 
-%     thContNMSEs(etas == eta, :, :) = NMSEs1;
-%     thNMSEs(etas == eta, :, :) = NMSEs2;
-% 
-% end
-% Loop over all APs
-    for l=1:num_AP
-        for k=1:num_UE
-        corrMat1 = pilotCorrelMat(k, 8, pilotIndex1, eta, R(:, :, l, :), db2pow(noiseVardbW));
-        [B1(:,:, l, k), hhat1(:, l, k), C1] = estimateChannel(eta, 8, ...
-                                        squeeze(R(:, :, l, k)), corrMat1, h(:,l,k));
-    
-        corrMat2 = pilotCorrelMat(k, tau_p, pilotIndex2, eta, R(:, :, l, :), db2pow(noiseVardbW));
-        [B2(:,:, l, k), hhat2(:, l, k), C2] = estimateChannel(eta, tau_p, ...
-                                        squeeze(R(:, :, l, k)), corrMat2, h(:,l,k));
-    
-        thNMSEs(etas == eta) = thNMSEs(etas == eta) + trace(C2)/trace(R(:,:,l,k));
-        thContNMSEs(etas == eta) = thContNMSEs(etas == eta) + trace(C1)/trace(R(:,:,l,k));
-        end
-    end
-    thNMSEs(etas == eta) = thNMSEs(etas == eta)/(num_UE * num_AP);
-    thContNMSEs(etas == eta) = thContNMSEs(etas == eta)/(num_UE * num_AP);
+    [~, ~, ~, hhat1, NMSEs1] = estimateAllChannels(num_AP, num_UE, numAntennas, R, h, ...
+                                              8, pilotIndex1, eta, noiseVardbW);
+    [~, ~, ~, hhat2, NMSEs2] = estimateAllChannels(num_AP, num_UE, numAntennas, R, h, ...
+                                              tau_p, pilotIndex2, eta, noiseVardbW);
+
+    thContNMSEs(etas == eta, :, :) = NMSEs1;
+    thNMSEs(etas == eta, :, :) = NMSEs2;
+
 end
 
 %% Plots
 figure
-% plot(etas, mean(thContNMSEs, [2 3]))
-% hold on
-% plot(etas, mean(thNMSEs, [2 3]))
-semilogx(etas, thContNMSEs)
+semilogx(etas, mean(thContNMSEs, [2 3]))
 hold on
-plot(etas, thNMSEs)
+plot(etas, mean(thNMSEs, [2 3]))
 xlabel("UE power [W]")
 ylabel("NMSE")
 legend("$K = 2\tau_p$", "$K = \tau_p$", ...
