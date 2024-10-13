@@ -13,7 +13,7 @@ rng(42)
 squareLength = 1000;
 
 num_AP = 64;
-num_UE = 24;
+num_UE = 4;
 numAntennas = 4;
 distanceVertical = 10;
 
@@ -107,6 +107,7 @@ for i=1:Nsim
         [B(:,:, l, k), hhat(:, l, k), C(:,:,l,k)] = estimateChannel(eta, tau_p, ...
                                         squeeze(R(:, :, l, k)), corrMat, h(:,l,k));
         end
+        
     end
     
     %% Precoding & Power Allocation

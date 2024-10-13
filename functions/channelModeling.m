@@ -1,4 +1,4 @@
-function [R, h, noiseVardbW] = channelModeling(numAP, numUE, numAntennas, AP2UEdist, ...
+function [R, h, gaindB, noiseVardbW] = channelModeling(numAP, numUE, numAntennas, AP2UEdist, ...
                                                                 BW, noiseFigure, alpha, constantTerm, sigmaSf)
     % This function generates channel gains for a multi-user MIMO system with uncorrelated Rayleigh fading.
     % The model used is 3GPP urban microcellular (UMi) NLOS scenario.
@@ -42,7 +42,6 @@ noiseVardbW = -204 + 10*log10(BW) + noiseFigure; % Noise power in dBW
 % Initialize output variables
 gaindB = zeros(numAP, numUE);
 h = zeros(numAntennas, numAP, numUE); % Small-scale fading coefficients (Rayleigh)
-R = zeros(numAntennas, numAntennas, numAP, numUE);
 
 % Loop over each UE
 for k = 1:numUE
@@ -53,8 +52,6 @@ for k = 1:numUE
     gaindB(:, k) = constantTerm - alpha * log10(AP2UEdist(:, k)) + shadowing;
     % Convert to linear power gain
     gainLin = db2pow(gaindB(:, k));
-    % % Compute the spatial correlation matrices (in this case diagonal since uncorrelated Rayleigh) 
-    R(:, :, :, k) = reshape(gainLin, 1, 1, numAP).*repmat(eye(numAntennas), 1, 1, numAP);
 
     % Generate small-scale Rayleigh fading (complex Gaussian with zero mean)
     h(:, :, k) = sqrt(gainLin'/2) .* (randn(numAntennas, numAP) + 1i * randn(numAntennas, numAP));

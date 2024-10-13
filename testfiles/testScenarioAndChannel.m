@@ -100,7 +100,7 @@ pilotIndex1 = mod(1:num_UE, 8);
 pilotIndex2 = mod(1:num_UE, tau_p);
 
 % Channel modeling
-[R, h, noiseVardbW] = channelModeling(...
+[R, h,~, noiseVardbW] = channelModeling(...
     num_AP, num_UE, numAntennas, distances);
 B = zeros(numAntennas, numAntennas, num_AP, num_UE);
 
