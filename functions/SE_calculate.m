@@ -31,7 +31,7 @@ for l = 1:L
         signal(k) = signal(k) + Hallj(:,k)' * w(:,l,k);
 
         for i = 1:K
-            interf_n(i,k) = interf_n(i,k) + Hallj(:,i)' * w(:,l,k);
+            interf_n(i,k) = interf_n(i,k) + Hallj(:,k)' * w(:,l,i);
         end
     end
 end
