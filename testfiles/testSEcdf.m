@@ -131,14 +131,14 @@ for i=1:Nsim
     %% SE
 
     [SE_MR,SINR_MR] = SE_calculate(num_AP,num_UE, numAntennas,...
-        hhat, ... % channel
+        h, ... % channel
        clustMat,w_MR,noiseLin,prelogFactor);
 
     [SE_LMMSE,SINR_LMMSE] = SE_calculate(num_AP,num_UE,numAntennas,...
-        hhat,clustMat,w_LMMSE,noiseLin,prelogFactor);
+        h,clustMat,w_LMMSE,noiseLin,prelogFactor);
 
     [SE_LPMMSE,SINR_LPMMSE] = SE_calculate(num_AP,num_UE,numAntennas,...
-        hhat,clustMat,w_LPMMSE,noiseLin,prelogFactor);
+        h,clustMat,w_LPMMSE,noiseLin,prelogFactor);
     
     % Save the results to compute statistics
     SE_MRs = [SE_MRs; SE_MR];
