@@ -1,8 +1,9 @@
 function plotScenario(APposx, APposy, UEposx, UEposy, APclusters, UEclusters, squareLength, masterIdx, masterGain)
+    niceplot
     figure;
     hold on;
     % Area
-    rectangle('Position', [0, 0, squareLength, squareLength], 'EdgeColor', 'k', 'LineWidth', 2);
+    % rectangle('Position', [0, 0, squareLength, squareLength], 'EdgeColor', 'k', 'LineWidth', 2);
     axis([0 squareLength 0 squareLength]);
     % APs
     scatter(APposx, APposy, [], APclusters, 'filled', 'v', 'SizeData', 80,...
@@ -13,7 +14,6 @@ function plotScenario(APposx, APposy, UEposx, UEposy, APclusters, UEclusters, sq
     
     xlabel(['X Position (', num2str(squareLength), ' m)']);
     ylabel(['Y Position (', num2str(squareLength), ' m)']);
-    title('Cell-free massive MIMO with Fixed AP Placement in Grid');
     
     legend('APs', 'UEs');
 
@@ -23,16 +23,31 @@ function plotScenario(APposx, APposy, UEposx, UEposy, APclusters, UEclusters, sq
         APidx = masterIdx(k);
         APx = APposx(APidx);
         APy = APposy(APidx);
-        if norm([UEx UEy] - [APx APy]) < squareLength/sqrt(2)
+        if (abs(UEx - APx) > squareLength/2) 
+            APxP = 2*UEx - APx;
+            UExP = 2*APx - UEx;
+        else
+            APxP = APx;
+            UExP = UEx;
+        end
+       
+        if (abs(UEy - APy) > squareLength/2)
+            APyP = 2*UEy - APy;
+            UEyP = 2*APy - UEy;
+        else
+            APyP = APy;
+            UEyP = UEy;
+        end
+        
+        if all([APxP APyP] == [APx APy])
             plot([UEx APx], [UEy APy], "r--", "HandleVisibility","off")
         else
-            APP = 2*[UEx UEy] - [APx APy];
-            UEP = 2*[APx APy] - [UEx UEy];
-            plot([UEx APP(1)], [UEy APP(2)], "r--", "HandleVisibility","off")
-            plot([UEP(1) APx], [UEP(2) APy], "r--", "HandleVisibility","off")
+            plot([UEx APxP], [UEy APyP], "r--", "HandleVisibility","off")
+            plot([UExP APx], [UEyP APy], "r--", "HandleVisibility","off")
         end
         % text(mean([APx UEx]), mean([APy, UEy]), sprintf("%.0f", masterGain(k)))
     end
     
-    grid on;
+    grid on
+    box on
 end
