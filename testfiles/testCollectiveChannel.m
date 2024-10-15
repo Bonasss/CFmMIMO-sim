@@ -35,8 +35,10 @@ pilotIndex1 = mod(1:numUE, 8);
 pilotIndex2 = mod(1:numUE, tau_p);
 
 % Channel modeling
-[R, h, gainDB, noiseVardbW] = channelModeling(...
+[R, h, ~, noiseVardbW, measuredGain] = channelModeling(...
     numAP, numUE, numAntennas, distances);
+
+gainDB = pow2db(measuredGain);
 
 % Channel estimate
 etas = [1e-3 1e-1];
