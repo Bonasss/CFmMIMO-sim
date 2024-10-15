@@ -25,7 +25,7 @@ verticalDistance = 10;
     numAP, numUE, numAntennas, distances);
 
 % Assign the UEs to the cluster of the AP with the max gain wrt to them
-[UEclusters, clustMat] = assignPredefinedClusters(-measuredGain, APclusters);
+[UEclusters, clustMat] = assignPredefinedClusters(measuredGain, APclusters);
 
 % Assign master AP
 [masterGain, masterIdx] = assignMaster(numAP, numUE, measuredGain);
