@@ -1,4 +1,4 @@
-function  [distances, APclusters, UEclusters, clustMat, ... 
+function  [distances, APclusters, ... 
            APx, APy,  UEx, UEy] = generateScenarioHardClusters(numAP, numUE, squareLength, verticalDistance)
 % The following script generates a scenario with equispaced APs and
 % uniformly distributed UEs in a square area. 4 network-centric clusters
@@ -68,8 +68,5 @@ APclusters = APclusters + 4*(APx > area_width/2 & APy > area_length/2);
 distances = computePairwiseDist(APx, APy, ...
                                 UEx, UEy, ...
                                 verticalDistance, area_length);
-
-% Assign the UEs to the cluster of the AP closest to them
-[UEclusters, clustMat] = assignPredefinedClusters(distances, APclusters);
 
 end
