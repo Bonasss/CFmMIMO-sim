@@ -89,7 +89,7 @@ for n = 1:nbrOfSetups
     rho = powerAllocation(betas_dB, rho_tot, L, K, D);
 
      %Compute SEs
-    [SE_LMMSE, SE_LPMMSE, SE_MR] = seCalculate(H,H,D,C,...
+    [SE_LMMSE, SE_LPMMSE, SE_MR] = seCalculate(Hhat,H,D,C,...
         prelogFactor,nbrOfRealizations,N,K,L,p,rho, noiseVar_dbW, "dbw");
     
     %Save SE values
