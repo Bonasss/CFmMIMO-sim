@@ -1,9 +1,9 @@
-%% 
+%%
 
 clc
 clear
 close all
-addpath("../functions/")
+addpath("./functions/")
 %% Scenario
 
 % Parameter definition
@@ -18,7 +18,7 @@ numAntennas = 4;
 verticalDistance = 10;
 
 [distances,APclusters, APx, APy,  UEx, UEy] = generateScenarioHardClusters(numAP, numUE, ...
-                                                                squareLength, verticalDistance);
+    squareLength, verticalDistance);
 
 %% Channel modeling
 
@@ -52,8 +52,4 @@ pilotIndex = pilotAssignment(numUE, R, db2pow(noiseVardbW), 8, masterIdx, 0.1, 1
 
 %% Plots
 
-niceplot
-plotScenario(APx, APy, UEx, UEy, APclusters, UEclusters, squareLength, masterIdx, masterGain)
-for k = 1:numUE
-    text(UEx(k)-8, UEy(k), int2str(pilotIndex(k)), "HorizontalAlignment", "right")
-end
+plotScenario(APx, APy, UEx, UEy, APclusters, UEclusters, squareLength, masterIdx, pilotIndex)
