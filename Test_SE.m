@@ -7,7 +7,7 @@ rng(42)
 %% Define simulation setup
 
 %Number of Monte-Carlo setups
-nbrOfSetups = 300;
+nbrOfSetups = 100;
 
 %Number of channel realizations per setup
 nbrOfRealizations = 100;
@@ -61,8 +61,10 @@ for n = 1:nbrOfSetups
     disp(['Setup ' num2str(n) ' out of ' num2str(nbrOfSetups)]);
 
     % Generate scenario, APs on a grid, with network centric clusters and UE uniformly distributed in the area
-    [distances,APclusters, APx, APy,  UEx, UEy] = generateScenarioHardClusters(L, K, ...
+    [distances,~, APx, APy,  UEx, UEy] = generateScenarioHardClusters(L, K, ...
         squareLength, distanceVertical);
+
+    APclusters = ones(1, L);
 
     % Assign the UEs to the cluster of the AP closest to them
 
@@ -87,13 +89,14 @@ for n = 1:nbrOfSetups
     rho = powerAllocation(betas_dB, rho_tot, L, K, D);
 
      %Compute SEs
-    [SE_LMMSE, SE_LPMMSE, SE_MR] = seCalculate(Hhat,H,D,C,...
+    [SE_LMMSE, SE_LPMMSE, SE_MR] = seCalculate(H,H,D,C,...
         prelogFactor,nbrOfRealizations,N,K,L,p,rho, noiseVar_dbW, "dbw");
     
     %Save SE values
     SE_LMMSE_DCC(:,n) = SE_LMMSE;
     SE_LPMMSE_DCC(:,n) = SE_LPMMSE;
     SE_MR_DCC(:,n) = SE_MR;
+    NMSE(:,n) = NMSEs;
     
 end
 
@@ -112,3 +115,7 @@ legend({'L-MMSE','LP-MMSE','MR'},'Interpreter','Latex','Location','SouthEast');
 xticks(0:1:15)
 
 grid on;
+
+figure;
+hold on; box on;
+plot(sort(NMSE(:)),linspace(0,1,K*nbrOfSetups),'r-.','LineWidth',2);

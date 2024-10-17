@@ -70,7 +70,7 @@ function [psi, B, C, H, hhat, NMSEs] = estimateCollectiveChannel(numAP, numUE, n
     psi = zeros(numAntennas, numAntennas, numAP, numUE);
     B = zeros(numAntennas, numAntennas, numAP, numUE);
     C = zeros(numAntennas, numAntennas, numAP, numUE);
-    NMSEs = zeros(numUE, numRealizations);
+    NMSEs = zeros(numUE, 1);
 
     % Generate the clustering matrizes of the collective channel
     D = D_change(numAP, numUE, numAntennas, clustMat);
