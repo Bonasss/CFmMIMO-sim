@@ -13,13 +13,13 @@ nbrOfSetups = 100;
 nbrOfRealizations = 100;
 
 %Number of APs 
-L = 25;
+L = 64;
 
 %Number of antennas per AP
 N = 4;
 
 %Number of UEs in the network
-K = 24;
+K = 16;
 
 distanceVertical = 10;
 
@@ -55,16 +55,23 @@ sigma_sf = 4;
 %Size of the coverage area (as a square with wrap-around)
 squareLength = 1000; %meter
 
+% preallocate results
+SEs_LMMSE = zeros(K,nbrOfSetups);
+SEs_LPMMSE = zeros(K,nbrOfSetups);
+SEs_MR = zeros(K,nbrOfSetups);
+SEs_LMMSE_perf = zeros(K,nbrOfSetups);
+SEs_LPMMSE_perf = zeros(K,nbrOfSetups);
+SEs_MR_perf = zeros(K,nbrOfSetups);
+NMSE = zeros(K,nbrOfSetups);
+
 for n = 1:nbrOfSetups
     
     %Display simulation progress
     disp(['Setup ' num2str(n) ' out of ' num2str(nbrOfSetups)]);
 
     % Generate scenario, APs on a grid, with network centric clusters and UE uniformly distributed in the area
-    [distances,~, APx, APy,  UEx, UEy] = generateScenarioHardClusters(L, K, ...
+    [distances, APclusters, APx, APy,  UEx, UEy] = generateScenarioHardClusters(L, K, ...
         squareLength, distanceVertical);
-
-    APclusters = ones(1, L);
 
     % Assign the UEs to the cluster of the AP closest to them
 
@@ -91,12 +98,24 @@ for n = 1:nbrOfSetups
      %Compute SEs
     [SE_LMMSE, SE_LPMMSE, SE_MR] = seCalculate(Hhat,H,D,C,...
         prelogFactor,nbrOfRealizations,N,K,L,p,rho, noiseVar_dbW, "dbw");
+
+    [SE_LMMSE_perf, SE_LPMMSE_perf, SE_MR_perf] = seCalculate(H,H,D,C,...
+        prelogFactor,nbrOfRealizations,N,K,L,p,rho, noiseVar_dbW, "dbw");
+
     
-    %Save SE values
-    SE_LMMSE_DCC(:,n) = SE_LMMSE;
-    SE_LPMMSE_DCC(:,n) = SE_LPMMSE;
-    SE_MR_DCC(:,n) = SE_MR;
+    % Save SE values obtained with channel estimates
+    SEs_LMMSE(:,n) = SE_LMMSE;
+    SEs_LPMMSE(:,n) = SE_LPMMSE;
+    SEs_MR(:,n) = SE_MR;
+
+    % Save SE values obtained with perfect channel knowledge
+    SEs_LMMSE_perf(:,n) = SE_LMMSE_perf;
+    SEs_LPMMSE_perf(:,n) = SE_LPMMSE_perf;
+    SEs_MR_perf(:,n) = SE_MR_perf;
+
+    % Save NMSE values
     NMSE(:,n) = NMSEs;
+    
     
 end
 
@@ -105,13 +124,18 @@ end
 figure;
 hold on; box on;
 
-plot(sort(SE_LMMSE_DCC(:)),linspace(0,1,K*nbrOfSetups),'r-.','LineWidth',2);
-plot(sort(SE_LPMMSE_DCC(:)),linspace(0,1,K*nbrOfSetups),'k:','LineWidth',2);
-plot(sort(SE_MR_DCC(:)),linspace(0,1,K*nbrOfSetups),'b--','LineWidth',2);
+plot(sort(SEs_LMMSE(:)),linspace(0,1,K*nbrOfSetups),'r-.','LineWidth',2);
+plot(sort(SEs_LPMMSE(:)),linspace(0,1,K*nbrOfSetups),'k:','LineWidth',2);
+plot(sort(SEs_MR(:)),linspace(0,1,K*nbrOfSetups),'b--','LineWidth',2);
+
+plot(sort(SEs_LMMSE_perf(:)),linspace(0,1,K*nbrOfSetups),'r','LineWidth',2);
+plot(sort(SEs_LPMMSE_perf(:)),linspace(0,1,K*nbrOfSetups),'k','LineWidth',2);
+plot(sort(SEs_MR_perf(:)),linspace(0,1,K*nbrOfSetups),'b','LineWidth',2);
 
 xlabel('Spectral efficiency [bit/s/Hz]','Interpreter','Latex');
 ylabel('CDF','Interpreter','Latex');
-legend({'L-MMSE','LP-MMSE','MR'},'Interpreter','Latex','Location','SouthEast');
+legend({'L-MMSE','LP-MMSE','MR', 'perfect L-MMSE', 'perfect LP-MMSE', 'perfect MR'},...
+        'Interpreter','Latex','Location','SouthEast');
 xticks(0:1:15)
 
 grid on;
