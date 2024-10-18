@@ -13,7 +13,7 @@ function pilotIndex = pilotAssignment(numUE, R, noiseVar, taup, masterIdx, UEpow
 % taup = length of pilot sequences
 % masterIdx = K x 1 vector of master AP indices for each user
 % UEpow = scalar or K x 1 vector of UEs' powers 
-% nIter = number of iterations of the pilot assignment algorithm (default 10)
+
 %
 % Outputs:
 % ---------------------
@@ -26,7 +26,7 @@ function pilotIndex = pilotAssignment(numUE, R, noiseVar, taup, masterIdx, UEpow
         taup 
         masterIdx 
         UEpow = 1
-        nIter = 10
+       
     end
     
     pilot_assignment = zeros(K, 1);
