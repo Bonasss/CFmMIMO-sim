@@ -1,58 +1,55 @@
-function pilotIndex = pilotAssignment(numUE, R, noiseVar, taup, masterIdx, UEpow, nIter)
-% Algorithm for Pilot allocation
-% Taken from:
+%%
 
-% Learning-Based Downlink Power Allocation in
-%Cell-Free Massive MIMO Systems
-%Mahmoud Zaher , Özlem Tu˘gfe Demir , Member, IEEE, Emil Björnson , Fellow, IEEE,
-%and Marina Petrova , Member, IEEE
-% Inputs:
-% ---------------------
-% R = N x N x L x K collection of spatial correlation matrices
-% noiseVar = noise variance in Watt
-% taup = length of pilot sequences
-% masterIdx = K x 1 vector of master AP indices for each user
-% UEpow = scalar or K x 1 vector of UEs' powers 
+clc
+clear
+close all
+addpath("./functions/")
+%% Scenario
 
-%
-% Outputs:
-% ---------------------
-% pilotIndex = K x 1 vector of the assigned pilot index to each user
+% Parameter definition
 
-    arguments        
-        numUE 
-        R
-        noiseVar
-        taup 
-        masterIdx 
-        UEpow = 1
-       
-    end
-    
-    pilot_assignment = zeros(K, 1);
-    used_pilots = zeros(L, tau_p);
-    pilot_assignment(1:tau_p) = 1:tau_p;
+rng(42)
 
-    for k = tau_p+1:K
-         [~, MasterIdx] = max(gaindB(:, k));
+squareLength = 1000;
 
-        min_interference = inf;
-        best_pilot = 1;
-        
-        for t = 1:tau_p
-            interference = 0;
-            for i = 1:k-1
-                if pilot_assignment(i) == t
-                    interference = interference + gaindB(MasterIdx, i);
-                end
-            end
+numAP = 16;
+numUE = 32;
+numAntennas = 4;
+verticalDistance = 10;
 
-            if interference < min_interference
-                min_interference = interference;
-                best_pilot = t;
-            end
-        end
+[distances,APclusters, APx, APy,  UEx, UEy] = generateScenarioHardClusters(numAP, numUE, ...
+    squareLength, verticalDistance);
 
-        pilot_assignment(k) = best_pilot;
-    end
-end
+%% Channel modeling
+
+tau_c = 100; % Length of coherence block
+tau_p = 16; % Length of pilot sequences
+prelogFactor = (1-tau_p/tau_c);
+rho_max = 200; % Total downlink transmit power per AP (mW)
+bw = 20e6; % Bandwidth in Hz
+noiseFigure = 7; % Noise figure in dB
+alpha = 36.7; % Path loss exponent
+constantTerm = -30.5; % Constant term in path loss model
+sigma_sf = 4; % Shadow fading standard deviation
+ASD_varphi = deg2rad(1);
+ASD_theta = deg2rad(1);
+antennaSpacing = 1/2;
+
+% pilotIndex = randi([1, tau_p], num_UE, 1);  % Randomly assign pilot indices
+
+% Channel modeling
+[R, h,~, noiseVardbW, measuredGain] = channelModeling(...
+    numAP, numUE, numAntennas, distances);
+B = zeros(numAntennas, numAntennas, numAP, numUE);
+
+% Assign the UEs to the cluster of the AP with the max gain wrt to them
+[UEclusters, clustMat] = assignPredefinedClusters(measuredGain, APclusters);
+
+% Assign master AP
+[masterGain, masterIdx] = assignMaster(numAP, numUE, measuredGain);
+
+pilotIndex = pilotAssignment(numUE, R, db2pow(noiseVardbW), 8, masterIdx, 0.1, 10);
+
+%% Plots
+
+plotScenario(APx, APy, UEx, UEy, APclusters, UEclusters, squareLength, masterIdx, pilotIndex)
