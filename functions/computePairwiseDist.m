@@ -1,66 +1,55 @@
-function [distances, APx, APy, UEx, UEy] = generateScenario(numAP, numUE, ...
-                                            squareLength, verticalDistance)
-% generateScenario: Generates a scenario with equispaced Access Points (APs)
-% and uniformly distributed User Equipments (UEs) in a square area. 
-% The function places APs on a grid and UEs randomly within the area.
-% 
-% Inputs:
-% ------------------------
-% numAP: scalar, number of Access Points, recommended to be a square number.
-% numUE: scalar, number of User Equipments (UEs), placed uniformly in the area.
-% squareLength: scalar, side length (meters) of the square area.
-% verticalDistance: scalar, height difference between APs and UEs.
-%
-% Outputs:
-% ------------------------
-% distances: numAP x numUE matrix, distances between UEs and APs.
-% APx: 1 x numAP vector, x-coordinates of APs.
-% APy: 1 x numAP vector, y-coordinates of APs.
-% UEx: 1 x numUE vector, x-coordinates of UEs.
-% UEy: 1 x numUE vector, y-coordinates of UEs.
+function distances = computePairwiseDist(APx, APy, UEx, UEy, elevation, squareLength)
+    % Compute the pairwise distances between L APs and K users, returns 
+    % an LxK matrix whose element (l, k) is the distance between AP l and
+    % UE k
+    % Parameters:
+    % -----------
+    % APx = vector of size L containing the x coordinates of the APs
+    % APy = vector of size L containing the y coordinates of the APs
+    % UEx = vector of size K containing the x coordinates of the UEs
+    % UEy = vector of size K containing the y coordinates of the UEs
+    % elevation = scalar value specifying the height at which APs are
+    % placed
 
-% Parameter definition
-area_length = squareLength; % Length of the area
-area_width = squareLength;  % Width of the area (square area)
-
-% Determine number of AP rows and columns for grid placement
-num_AP_rows = floor(sqrt(numAP)); % Number of rows in AP grid
-num_AP_cols = ceil(sqrt(numAP));  % Number of columns in AP grid
-
-% Compute spacing between APs in x and y directions
-x_spacing = area_length / (num_AP_cols + 1); % x-direction spacing
-y_spacing = area_width / (num_AP_rows + 1);  % y-direction spacing
-
-% Initialization of AP positions (x and y coordinates)
-APx = zeros(1, numAP); % Pre-allocate x-coordinates for APs
-APy = zeros(1, numAP); % Pre-allocate y-coordinates for APs
-
-% Place APs on a grid in the area
-idx = 1; % AP index counter
-for row = 1:num_AP_rows
-    for col = 1:num_AP_cols
-        APx(idx) = col * x_spacing;  % Assign x-coordinate for AP
-        APy(idx) = row * y_spacing;  % Assign y-coordinate for AP
-        idx = idx + 1; % Move to the next AP
-        
-        % If we have placed all APs, stop the loop
-        if idx > numAP
-            break;
-        end
+    % Check that the arguments are vectors 
+    if length(size(APx)) > 2 || (~any(size(APx) == 1))
+        error("APx is not a vector")
     end
-    if idx > numAP
-        break;
+    if length(size(APy)) > 2 || (~any(size(APx) == 1))
+        error("APy is not a vector")
     end
-end
+    if length(size(UEx)) > 2 || (~any(size(APx) == 1))
+        error("UEx is not a vector")
+    end
+    if length(size(UEy)) > 2 || (~any(size(APx) == 1))
+        error("UEy is not a vector")
+    end
+    if length(elevation) ~= 1
+        error("Elevation should be a scalar")
+    end
 
-% Uniformly place UEs in the area
-UEx = area_length * rand(1, numUE); % x-coordinates of UEs (random)
-UEy = area_width * rand(1, numUE);  % y-coordinates of UEs (random)
+    L = length(APx);
+    K = length(UEx);
 
-% Compute the distance between each AP and each UE
-distances = computePairwiseDist(APx, APy, ...
-                                UEx, UEy, ...
-                                verticalDistance, area_length);
-% The function 'computePairwiseDist' calculates the Euclidean distances
-% between APs and UEs, taking into account the wrap around distance between them.
+    % Shape them so that UEs are row vectors and APs are column to
+    % broadcast to a LxK mare
+    UEx = reshape(UEx, 1, K);
+    UEy = reshape(UEy, 1, K);
+    APx = reshape(APx, L, 1);
+    APy = reshape(APy, L, 1);
+
+    % Compute wrapped x distances
+    xdistsSquare = abs(APx - UEx);
+    xdistsWrapped = squareLength - xdistsSquare;
+    xmask = xdistsWrapped < xdistsSquare;
+    xdists = xdistsWrapped.*(xmask) + xdistsSquare.*(~xmask);
+    % Compute wrapped y distances
+    ydistsSquare = abs(APy - UEy);
+    ydistsWrapped = squareLength - ydistsSquare;
+    ymask = ydistsWrapped < ydistsSquare;
+    ydists = ydistsWrapped.*ymask + ydistsSquare.*(~ymask);
+    % Compute the horizontal square distances
+    horizontal = xdists.^2 + ydists.^2;
+
+    distances = sqrt(elevation^2 + horizontal);
 end
