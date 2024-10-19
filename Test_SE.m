@@ -3,11 +3,12 @@ clear;
 clc;
 
 rng(42)
+addpath("./functions/")
 
 %% Define simulation setup
 
 %Number of Monte-Carlo setups
-nbrOfSetups = 100;
+nbrOfSetups = 25;
 
 %Number of channel realizations per setup
 nbrOfRealizations = 100;
@@ -33,11 +34,11 @@ prelogFactor = (1-tau_p/tau_c);
 
 %% Propagation parameters
 
-%Total uplink transmit power per UE (W)
-p = 0.100;
+%Total uplink transmit power per UE (mW)
+p = 100;
 
-%Total downlink transmit power per AP (W)
-rho_tot = 0.200;
+%Total downlink transmit power per AP (mW)
+rho_tot = 200;
 
 %Bandwidth
 bw = 20e6;
@@ -59,10 +60,15 @@ squareLength = 1000; %meter
 SEs_LMMSE = zeros(K,nbrOfSetups);
 SEs_LPMMSE = zeros(K,nbrOfSetups);
 SEs_MR = zeros(K,nbrOfSetups);
+
+SEs_LMMSE2 = zeros(K,nbrOfSetups);
+SEs_LPMMSE2 = zeros(K,nbrOfSetups);
+SEs_MR2 = zeros(K,nbrOfSetups);
+
 SEs_LMMSE_perf = zeros(K,nbrOfSetups);
 SEs_LPMMSE_perf = zeros(K,nbrOfSetups);
 SEs_MR_perf = zeros(K,nbrOfSetups);
-NMSE = zeros(K,nbrOfSetups);
+
 
 for n = 1:nbrOfSetups
     
@@ -73,34 +79,40 @@ for n = 1:nbrOfSetups
     [distances, APclusters, APx, APy,  UEx, UEy] = generateScenarioHardClusters(L, K, ...
         squareLength, distanceVertical);
 
-    % Assign the UEs to the cluster of the AP closest to them
 
-    [R, betas_dB, noiseVar_dbW] = channelModeling(L,K, N, distances);
+    [R, gainOverNoisedB] = channelModelingNorm(L,K, N, distances, bw, noiseFigure, ...
+                                  alpha, constantTerm, sigma_sf, 0);
 
-    [UEclusters, D] = assignPredefinedClusters(betas_dB, APclusters);
+    % Assign the UEs to the best AP in terms of gain (MASTER AP)
+    [UEclusters, D] = assignPredefinedClusters(gainOverNoisedB, APclusters);
+    [~, masterIdx] = assignMaster(L, K, gainOverNoisedB);
 
-    pilotIndex = (mod(1:K, tau_p) + 1).';
+    pilotIndexRand = (mod(1:K, tau_p) + 1).';
+    pilotIndexMinGain = pilotAssignment(K, db2pow(gainOverNoisedB), tau_p, masterIdx);
     
     %Generate channel realizations with estimates and estimation
     
     %error correlation matrices
-    % [Hhat,H,B,C] = channelEstimates(R,nbrOfRealizations,L,K,N,tau_p,pilotIndex,p);
-
-    [psi, B, C, H, Hhat, NMSEs] = estimateCollectiveChannel(L, K, N, nbrOfRealizations, R, ...
-                                                        tau_p, D, pilotIndex, p, noiseVar_dbW, "dbw");
-    H = reshape(H, [N, L, K, nbrOfRealizations]);
-    Hhat = reshape(Hhat, [N, L, K, nbrOfRealizations]);
+    [Hhat,H,B,C] = channelEstimates(R,nbrOfRealizations,L,K,N,tau_p,pilotIndexRand,p);
+    [Hhat2,H2,B2,C2] = channelEstimates(R,nbrOfRealizations,L,K,N,tau_p,pilotIndexMinGain,p);
     
     %% Cell-Free Massive MIMO with DCC
 
-    rho = powerAllocation(betas_dB, rho_tot, L, K, D);
+    rho = powerAllocation(gainOverNoisedB, rho_tot, L, K, D);
 
-     %Compute SEs
+     %Compute SEs with random pilot allocation
     [SE_LMMSE, SE_LPMMSE, SE_MR] = seCalculate(Hhat,H,D,C,...
-        prelogFactor,nbrOfRealizations,N,K,L,p,rho, noiseVar_dbW, "dbw");
+        prelogFactor,nbrOfRealizations,N,K,L,p,rho, 1, "w");
+    
+    % Compute SEs with min interference pilot allocation
+    [SE_LMMSE2, SE_LPMMSE2, SE_MR2] = seCalculate(Hhat2, H2,D,C2,...
+        prelogFactor,nbrOfRealizations,N,K,L,p,rho, 1, "w");
+
+    % Compute perfect channel knowledge SEs
+    Z = zeros(N, N, L, K);
 
     [SE_LMMSE_perf, SE_LPMMSE_perf, SE_MR_perf] = seCalculate(H,H,D,C,...
-        prelogFactor,nbrOfRealizations,N,K,L,p,rho, noiseVar_dbW, "dbw");
+        prelogFactor,nbrOfRealizations,N,K,L,p,rho, 1, "w");
 
     
     % Save SE values obtained with channel estimates
@@ -108,19 +120,21 @@ for n = 1:nbrOfSetups
     SEs_LPMMSE(:,n) = SE_LPMMSE;
     SEs_MR(:,n) = SE_MR;
 
+    % Save SE values obtained with pilot assignment method
+    SEs_LMMSE2(:,n) = SE_LMMSE2;
+    SEs_LPMMSE2(:,n) = SE_LPMMSE2;
+    SEs_MR2(:,n) = SE_MR2;
+
     % Save SE values obtained with perfect channel knowledge
     SEs_LMMSE_perf(:,n) = SE_LMMSE_perf;
     SEs_LPMMSE_perf(:,n) = SE_LPMMSE_perf;
-    SEs_MR_perf(:,n) = SE_MR_perf;
-
-    % Save NMSE values
-    NMSE(:,n) = NMSEs;
-    
+    SEs_MR_perf(:,n) = SE_MR_perf;   
     
 end
 
 %% Plot simulation results
 
+% Perfect channel knowledge comparison
 figure;
 hold on; box on;
 
@@ -140,6 +154,22 @@ xticks(0:1:15)
 
 grid on;
 
+% Pilot assignment comparison
 figure;
 hold on; box on;
-plot(sort(NMSE(:)),linspace(0,1,K*nbrOfSetups),'r-.','LineWidth',2);
+
+plot(sort(SEs_LMMSE(:)),linspace(0,1,K*nbrOfSetups),'r-.','LineWidth',2);
+plot(sort(SEs_LPMMSE(:)),linspace(0,1,K*nbrOfSetups),'k:','LineWidth',2);
+plot(sort(SEs_MR(:)),linspace(0,1,K*nbrOfSetups),'b--','LineWidth',2);
+
+plot(sort(SEs_LMMSE2(:)),linspace(0,1,K*nbrOfSetups),'r','LineWidth',2);
+plot(sort(SEs_LPMMSE2(:)),linspace(0,1,K*nbrOfSetups),'k','LineWidth',2);
+plot(sort(SEs_MR2(:)),linspace(0,1,K*nbrOfSetups),'b','LineWidth',2);
+
+xlabel('Spectral efficiency [bit/s/Hz]','Interpreter','Latex');
+ylabel('CDF','Interpreter','Latex');
+legend({'L-MMSE','LP-MMSE','MR', 'L-MMSE (min Interf)', 'LP-MMSE (min Interf)', 'MR (min Interf)'},...
+        'Interpreter','Latex','Location','SouthEast');
+xticks(0:1:15)
+
+grid on;

@@ -1,5 +1,5 @@
 function plotScenario(APposx, APposy, UEposx, UEposy, APclusters, UEclusters, squareLength, masterIdx, pilotIndex)
-niceplot
+
 figure;
 hold on;
 % Area
