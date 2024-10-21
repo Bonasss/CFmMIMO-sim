@@ -44,6 +44,6 @@ niceplot
 
 % Scenario plot
 plotScenario(APx, APy, UEx, UEy, APclusters, UEclusters, squareLength, masterIdx, pilotIndexRand)
-title("Random pilot assignment")
+%title("Random pilot assignment")
 plotScenario(APx, APy, UEx, UEy, APclusters, UEclusters, squareLength, masterIdx, pilotIndexMinGain)
-title("Min Interference assignment")
+%title("Min Interference assignment")

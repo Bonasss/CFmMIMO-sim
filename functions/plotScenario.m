@@ -1,6 +1,6 @@
 function plotScenario(APposx, APposy, UEposx, UEposy, APclusters, UEclusters, squareLength, masterIdx, pilotIndex)
 
-figure;
+figure("Position", [100 20 720 720]);
 hold on;
 % Area
 % rectangle('Position', [0, 0, squareLength, squareLength], 'EdgeColor', 'k', 'LineWidth', 2);
@@ -14,6 +14,8 @@ scatter(UEposx, UEposy, [], UEclusters, 'filled', 'o', 'SizeData', 80, ...
 
 xlabel(['X Position (', num2str(squareLength), ' m)']);
 ylabel(['Y Position (', num2str(squareLength), ' m)']);
+xticks(linspace(0, squareLength ,11))
+yticks(linspace(0, squareLength ,11))
 
 legend('APs', 'UEs');
 

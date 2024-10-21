@@ -8,19 +8,19 @@ addpath("./functions/")
 %% Define simulation setup
 
 %Number of Monte-Carlo setups
-nbrOfSetups = 5;
+nbrOfSetups = 50;
 
 %Number of channel realizations per setup
 nbrOfRealizations = 100;
 
 %Number of APs 
-L = 16;
+L = 64;
 
 %Number of antennas per AP
 N = 4;
 
 %Number of UEs in the network
-K = 40;
+K = 16;
 
 distanceVertical = 10;
 
@@ -92,7 +92,6 @@ for n = 1:nbrOfSetups
             NMSEs2(k, l, n) = trace(C2(:, :, l, k))/trace(R(:, :, l, k));
         end
     end
-      
 end
 
 %% Plot simulation results
@@ -105,3 +104,4 @@ plot(sort(NMSEs2(:)),linspace(0,1,L*K*nbrOfSetups),'b--','LineWidth',2);
 xlabel("NMSE")
 ylabel("CDF")
 legend("Random PA", "Min interf. PA")
+grid on
