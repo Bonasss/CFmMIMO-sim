@@ -65,10 +65,9 @@ Reference Code：
 __Authors__: Gabriele Bona, Vedant S. Rane
 
 We implemented a simple pilot assignment method based on minimizing interference at each UE's master AP. First a UE entering the network gets assigned a master AP $l$ based on the best gain $\beta_{kl}$. This master AP will assign the user pilot sequence $\tau$ based on: 
-
-$$
+```math
 \text{argmin}_t \sum_{i, \tau_i = t}^{k-1}\beta_{il}
-$$
+```
 
 ![SE](./figures/SE_PA.png)
 
