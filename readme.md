@@ -52,6 +52,7 @@ We have developed several fundamental functions for precoding and implemented th
 In Test_SE.m, we compare these three precoding schemes by plotting the CDFs of the SE of UEs.
 
 Reference Code：
+- **midterm_poweralloc.m**
 - **D_change.m**
 - **Power_Allocation.m**
 - **seCalculate.m**
