@@ -2,7 +2,7 @@ function pilotIndex = pilotAssignment(numUE, gain, tau_p, masterIdx)
 % Algorithm for Pilot allocation
 % TanumUEen from:
 %
-% Learning-Based DownlinnumUE Power Allocation in
+% Learning-Based Downlink Power Allocation in
 % Cell-Free Massive MIMO Systems
 % Mahmoud Zaher , Özlem Tu˘gfe Demir , Member, IEEE, Emil Björnson , Fellow, IEEE,
 % and Marina Petrova , Member, IEEE
