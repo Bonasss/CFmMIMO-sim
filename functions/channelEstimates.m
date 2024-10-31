@@ -1,4 +1,4 @@
-function [Hhat,H,B,C] = channelEstimates(R,nbrOfRealizations,L,K,N,tau_p,pilotIndex,p)
+function [Hhat,H,B,C, NMSEs] = channelEstimates(R,nbrOfRealizations,L,K,N,tau_p,pilotIndex,p)
 
     % Function that estimates all channels. Based on section 4.2 of Massive
     % MIMO book
@@ -16,7 +16,7 @@ function [Hhat,H,B,C] = channelEstimates(R,nbrOfRealizations,L,K,N,tau_p,pilotIn
     %
     % Outputs:
     % --------------------
-    % hhat = N x L x K x numRealizations  generated channel estimates
+    % Hhat = N x L x K x numRealizations  generated channel estimates
     % H : N x L x K x numRealizations channel realizations
     % B = N x N x L x K   collection of channel estimate covariance matrices
     % C = N x N x L x K collection of channel estimate error covariance matrices
@@ -49,7 +49,7 @@ end
 eyeN = eye(N);
 
 %Generate realizations of normalized noise
-Np = sqrt(0.5)*(randn(N,nbrOfRealizations,L,tau_p) + 1i*randn(N,nbrOfRealizations,L,tau_p));
+Np = randn(N,nbrOfRealizations,L,tau_p, "like", 1i);
 
 %Prepare to store results
 Hhat = zeros(N,L,K,nbrOfRealizations);
@@ -62,6 +62,10 @@ if nargout>3
     C = zeros(size(R));
 end
 
+if nargout>4
+    NMSEs = zeros(L, K);
+end
+
 
 %Go through all APs
 for l = 1:L
@@ -70,9 +74,8 @@ for l = 1:L
     for t = 1:tau_p
         
         %Compute processed pilot signal for all UEs that use pilot t
-        %according to (4.4) with an additional scaling factor \sqrt{tau_p}
-
-        yp = sqrt(p)*tau_p*squeeze(sum(H(:,l,t==pilotIndex,:),3)) + sqrt(tau_p)*Np(:,:,l,t);
+        %according to (4.4) 
+        yp = sqrt(p*tau_p)*squeeze(sum(H(:,l,t==pilotIndex,:),3)) + Np(:,:,l,t);
         
         %Compute the matrix in (4.6) that is inverted in the MMSE estimator
         %in (4.5)
@@ -86,17 +89,22 @@ for l = 1:L
             Hhat(:,l,k,:) = sqrt(p)*RPsi*yp;
             
             if nargout>2
-                %Compute the spatial correlation matrix of the estimate
-                %according to (4.7)
+                % Compute the spatial correlation matrix of the estimate
+                % according to (4.7)
                 B(:,:,l,k) = p*tau_p*RPsi*R(:,:,l,k);
             end
             
             if nargout>3
-                %Compute the spatial correlation matrix of the estimation
-                %error according to (4.9)
+                % Compute the spatial correlation matrix of the estimation
+                % error according to (4.9)
                 C(:,:,l,k) = R(:,:,l,k) - B(:,:,l,k);
             end
-            
+
+            if nargout>4
+                % Compute the NMSE for channel (l, k) according to (4.12)
+                NMSEs(l, k) = trace(C(:, :, l, k))/trace(R(:, :, l, k));
+            end
+           
         end
         
     end

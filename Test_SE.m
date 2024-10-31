@@ -1,4 +1,4 @@
-close all;
+% close all;
 clear;
 clc;
 
@@ -14,7 +14,7 @@ nbrOfSetups = 50;
 nbrOfRealizations = 100;
 
 %Number of APs 
-L = 64;
+L = 36;
 
 %Number of antennas per AP
 N = 4;
@@ -69,7 +69,7 @@ SEs_LMMSE_perf = zeros(K,nbrOfSetups);
 SEs_LPMMSE_perf = zeros(K,nbrOfSetups);
 SEs_MR_perf = zeros(K,nbrOfSetups);
 
-
+tic
 for n = 1:nbrOfSetups
     
     %Display simulation progress
@@ -111,7 +111,7 @@ for n = 1:nbrOfSetups
     % Compute perfect channel knowledge SEs
     Z = zeros(N, N, L, K);
 
-    [SE_LMMSE_perf, SE_LPMMSE_perf, SE_MR_perf] = seCalculate(H,H,D,C,...
+    [SE_LMMSE_perf, SE_LPMMSE_perf, SE_MR_perf] = seCalculate(H,H,D,Z,...
         prelogFactor,nbrOfRealizations,N,K,L,p,rho, 1, "w");
 
     
@@ -131,8 +131,10 @@ for n = 1:nbrOfSetups
     SEs_MR_perf(:,n) = SE_MR_perf;   
     
 end
-
+toc
 %% Plot simulation results
+
+niceplot
 
 % Perfect channel knowledge comparison
 figure;

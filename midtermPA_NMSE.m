@@ -56,8 +56,8 @@ sigma_sf = 4;
 %Size of the coverage area (as a square with wrap-around)
 squareLength = 1000; %meter
 
-NMSEs = zeros(K, L, nbrOfSetups);
-NMSEs2 = zeros(K, L, nbrOfSetups);
+NMSEs = zeros(L, K, nbrOfSetups);
+NMSEs2 = zeros(L, K, nbrOfSetups);
 
 for n = 1:nbrOfSetups
     
@@ -82,16 +82,13 @@ for n = 1:nbrOfSetups
     %Generate channel realizations with estimates and estimation
     
     %error correlation matrices
-    [Hhat,H,B,C] = channelEstimates(R,nbrOfRealizations,L,K,N,tau_p,pilotIndexRand,p);
-    [Hhat2,H2,B2,C2] = channelEstimates(R,nbrOfRealizations,L,K,N,tau_p,pilotIndexMinGain,p);
+    [Hhat,H,B,C, NMSE] = channelEstimates(R,nbrOfRealizations,L,K,N,tau_p,pilotIndexRand,p);
+    [Hhat2,H2,B2,C2, NMSE2] = channelEstimates(R,nbrOfRealizations,L,K,N,tau_p,pilotIndexMinGain,p);
 
-    % Calculate the NMSE of channel estimates
-    for l = 1:L
-        for k = 1:K
-            NMSEs(k, l, n) = trace(C(:, :, l, k))/trace(R(:, :, l, k));
-            NMSEs2(k, l, n) = trace(C2(:, :, l, k))/trace(R(:, :, l, k));
-        end
-    end
+    % Save the NMSE of channel estimates
+    NMSEs(:, :, n) = NMSE;
+    NMSEs2(:, :, n) = NMSE2;
+
 end
 
 %% Plot simulation results

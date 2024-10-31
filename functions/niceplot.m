@@ -1,7 +1,5 @@
 % Sets default plot formatting (Position, interpreter, FontSize) to make
 % them readable in reports
-clc
-close all
 
 fontSize = 14;
 
