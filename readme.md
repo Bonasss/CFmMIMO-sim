@@ -18,6 +18,8 @@ Reference code:
 
 ![Scenario with masters and random pilots](./figures/ScenarioRandomPA.png)
 
+*A top view of a scenario with 16 APs and 40 UEs, colors indicate clusters (hardcoded, the surface is dived in 4 quadrants). Red dashed lines indicate master AP, and numbers on the left of users indicate the assigned pilot sequence*
+
 ### Channel Modeling With Rayleigh
 
 _Authors_: Fangpu Zhang, Zilin Ge
@@ -31,6 +33,8 @@ Reference Code：
 
 ![Small scale channel realizations gains](./figures/ChannelGain_total.png)
 
+*The gain distribution vs distance of the channel realization gains normalized by noise*
+
 ### Channel estimation
 
 _Authors_: Gabriele Bona, Vedant S. Rane
@@ -43,6 +47,8 @@ Reference code:
 - **channelEstimates.m** samples the channel estimates **$\hat{h}_{kl}$**, and computes channel statistics matrices **B** = **R**$\Psi^{-1}$**R** and **C = R - B**.
 
 ![NMSEs](./figures/PA_NMSE.png)
+
+*NMSE CDF on channel estimates for two pilot allocation techniques: random and local minimum interference.*
 
 ### Precoding with Power Allocation
 _Authors_: Xiaoyi Zhang, Xu Wang
@@ -59,6 +65,8 @@ Reference Code：
 
 ![SE](./figures/SE_perf.png)
 
+*CDF of downlink spectral efficiencies experienced by an user for 3 different precoding methods, using channel estimates and perfect channel knowledge. The scenario considered has 64 APs with 4 antennas per AP, and 16 UEs. AP clusters are hardcoded in quadrants as shown in the Figure 1. 300 setups are used to generate the curves.*
+
 ## Phase 2
 
 ### Simple Pilot Assignment
@@ -70,6 +78,9 @@ We implemented a simple pilot assignment method based on minimizing interference
 ```
 
 ![SE](./figures/SE_PA.png)
+
+
+*CDF of downlink spectral efficiencies experienced by an user for 3 different precoding methods, using random and local minimum interference pilot assignment. The scenario considered has 64 APs with 4 antennas per AP, and 16 UEs. AP clusters are hardcoded in quadrants as shown in the Figure 1. 300 setups are used to generate the curves.*
 
 ### References:
 Ozlem Tugfe Demir, Emil Bjornson, Luca Sanguinetti (2021), "Foundations of User-Centric Cell-Free Massive MIMO," Foundations and Trends in Signal Processing, Vol. 14, No. 3-4, pp 162-472, DOI: 10.1561/2000000109
