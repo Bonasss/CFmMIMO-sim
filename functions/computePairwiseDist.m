@@ -10,7 +10,7 @@ function distances = computePairwiseDist(APx, APy, UEx, UEy, elevation, squareLe
     % UEy = vector of size K containing the y coordinates of the UEs
     % elevation = scalar value specifying the height at which APs are
     % placed
-    
+
     % Check that the arguments are vectors 
     if length(size(APx)) > 2 || (~any(size(APx) == 1))
         error("APx is not a vector")
@@ -27,7 +27,7 @@ function distances = computePairwiseDist(APx, APy, UEx, UEy, elevation, squareLe
     if length(elevation) ~= 1
         error("Elevation should be a scalar")
     end
-    
+
     L = length(APx);
     K = length(UEx);
 
@@ -37,7 +37,7 @@ function distances = computePairwiseDist(APx, APy, UEx, UEy, elevation, squareLe
     UEy = reshape(UEy, 1, K);
     APx = reshape(APx, L, 1);
     APy = reshape(APy, L, 1);
-    
+
     % Compute wrapped x distances
     xdistsSquare = abs(APx - UEx);
     xdistsWrapped = squareLength - xdistsSquare;
