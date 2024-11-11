@@ -22,11 +22,11 @@ function V_LPMMSE = LPMMSE_precoder(hhat, C, D, numAntennas, num_AP, num_UE, p, 
            
             % Extract the UEs served by AP l (0s and 1s vector of length K)
             servedUEs = reshape(D(l, :) == 1, 1, []);
-            % Calculate the regularization 
+            % Calculate the regularization (NxN for each AP)
             Hhat_l = squeeze(hhat(:,l,:));
             sum_in = p * (Hhat_l(:,servedUEs) * Hhat_l(:,servedUEs)' + sum(C(:,:,l,servedUEs), 4));
             % Compute the precoding vector following equation 6.33
-            V_LPMMSE(:, l, :) = p * (sum_in + noiseMat) \ (Hhat_l.*servedUEs);
+            V_LPMMSE(:, l, :) = p * ((sum_in + noiseMat) \ (Hhat_l.*servedUEs));
             
         end
 

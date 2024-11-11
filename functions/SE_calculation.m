@@ -29,11 +29,11 @@ function SE = SE_calculation(w,h,D,prelogFactor,Nsim, numAntennas, num_UE, noise
         wk_flat = reshape(w(:, :, :, n), [], num_UE);
         % compute the A = KxK precoding preduct where element A(i, j) is
         % sum_{l}h_il * D_jl * w_jl
-        precodingProduct = Hk_flat' .* repelem(D', 1, numAntennas) * wk_flat;
+        precodingProduct = Hk_flat' * (wk_flat .* repelem(D, numAntennas, 1));
         % The useful signal for user k is A(k, k)
         signal = signal + diag(precodingProduct);
         % The interference is instead
-        interf = interf + sum(abs(precodingProduct.^2), 2);
+        interf = interf + sum(abs(precodingProduct).^2, 2);
 
     end
 

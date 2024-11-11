@@ -8,7 +8,7 @@ addpath("./functions/")
 %% Define simulation setup
 
 %Number of Monte-Carlo setups
-nbrOfSetups = 100;
+nbrOfSetups = 50;
 
 %Number of channel realizations per setup
 nbrOfRealizations = 100;
