@@ -30,7 +30,7 @@ function [SE_LMMSE, SE_MR, SE_LPMMSE] = precodingSE(h, hhat, C, D, numAntennas, 
         % mr_se = toc
     end
 
-    % Calculate SE for LMMSE precoding
+    % Calculate SE for LPMMSE precoding
     if nargout > 2
         w_LPMMSE = zeros(numAntennas, num_AP, num_UE, Nsim);
         for n = 1:Nsim
