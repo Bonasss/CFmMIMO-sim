@@ -1,10 +1,10 @@
-function SE = SE_calculation(w,h,D,prelogFactor,Nsim,num_UE,num_AP,noisePower, noiseFormat)
+function SE = SE_calculation(w,h,D,prelogFactor,Nsim, numAntennas, num_UE, noisePower, noiseFormat)
 
     % Function to calculate SE of each user
     % INPUT:
     % w:                Precoding vector
-    % h :               NL x K x Nsim matrix with true channel realizations
-    % clustMat :        L x K matrix of 0s and 1s. If element in position (l, k) = 1, AP l serves UE
+    % h :               N x L x K x Nsim matrix with true channel realizations
+    % D :               L x K matrix of 0s and 1s. If element in position (l, k) = 1, AP l serves UE
     % prelogFactor :    Prelog factor (1 in the ideal case)
     % Nsim :            Number of Monte Carlo simulations
     % numAntennas :     Number of antennas per AP
@@ -17,54 +17,23 @@ function SE = SE_calculation(w,h,D,prelogFactor,Nsim,num_UE,num_AP,noisePower, n
     % OUTPUT:
     % SE:               Spectral efficiency of each user
 
+    noiseVar = convertNoise(noisePower, noiseFormat);
     signal = zeros(num_UE,1);
     interf = zeros(num_UE,1);
 
-    % Checking noise format is among the valid formats
-    if noiseFormat == "dbw"
-        noiseVar = db2pow(noisePower);
-    elseif noiseFormat == "w"
-        noiseVar = noisePower;
-    elseif noiseFormat == "dbm"
-        noiseVar = db2pow(noisePower - 30);
-    else
-        error("Noise format not valid!")
-    end
-
     for n = 1:Nsim
-        
-        % Go through all APs
-        for k = 1:num_UE
-
-            for l = 1:num_AP
-
-                signal(k) = signal(k) + h(:,l,k,n)' * D(:,:,l,k) * w(:,l,k,n);
-
-            end
-     
-        end
-
-        for k = 1:num_UE
-
-            sum_k = 0;
-
-            for i = 1:num_UE
-
-                sum_l = 0;
-
-                for l = 1:num_AP
-
-                    sum_l = sum_l + h(:,l,k,n)' * D(:,:,l,i) * w(:,l,i,n);
-
-                end
-
-                sum_k = sum_k + abs(sum_l).^2;
-
-            end
-
-            interf(k) = interf(k) + sum_k; 
-
-        end
+       
+        % reshape channel and precoding to KxLN to compute sum
+        % efficiently
+        Hk_flat = reshape(h(:, :, :, n), [], num_UE);
+        wk_flat = reshape(w(:, :, :, n), [], num_UE);
+        % compute the A = KxK precoding preduct where element A(i, j) is
+        % sum_{l}h_il * D_jl * w_jl
+        precodingProduct = Hk_flat' .* repelem(D', 1, numAntennas) * wk_flat;
+        % The useful signal for user k is A(k, k)
+        signal = signal + diag(precodingProduct);
+        % The interference is instead
+        interf = interf + sum(abs(precodingProduct.^2), 2);
 
     end
 

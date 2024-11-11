@@ -8,7 +8,7 @@ addpath("./functions/")
 %% Define simulation setup
 
 %Number of Monte-Carlo setups
-nbrOfSetups = 100;
+nbrOfSetups = 1;
 
 %Number of channel realizations per setup
 nbrOfRealizations = 100;
@@ -69,10 +69,11 @@ SEs_LMMSE_perf = zeros(K,nbrOfSetups);
 SEs_LPMMSE_perf = zeros(K,nbrOfSetups);
 SEs_MR_perf = zeros(K,nbrOfSetups);
 
-
+tic
 for n = 1:nbrOfSetups
     
     %Display simulation progress
+    clc
     disp(['Setup ' num2str(n) ' out of ' num2str(nbrOfSetups)]);
 
     % Generate scenario, APs on a grid, with network centric clusters and UE uniformly distributed in the area
@@ -90,16 +91,14 @@ for n = 1:nbrOfSetups
     pilotIndexRand = (mod(1:K, tau_p) + 1).';
     pilotIndexMinGain = pilotAssignment(K, db2pow(gainOverNoisedB), tau_p, masterIdx);
     
-    %Generate channel realizations with estimates and estimation
-    
-    %error correlation matrices
+    %Generate channel realizations with estimates 
     [Hhat,H,B,C] = channelEstimates(R,nbrOfRealizations,L,K,N,tau_p,pilotIndexRand,p);
     [Hhat2,H2,B2,C2] = channelEstimates(R,nbrOfRealizations,L,K,N,tau_p,pilotIndexMinGain,p);
     
-    %% Cell-Free Massive MIMO with DCC
-
+    % AP power allocation
     rho = powerAllocation(gainOverNoisedB, rho_tot, L, K, D);
 
+    % Reshaping clustering matrix
     D_new = D_change(L,K,N,D);
 
     % Compute SEs with random pilot allocation
@@ -115,19 +114,6 @@ for n = 1:nbrOfSetups
     w_LPMMSE = LPMMSE_precoder(Hhat,D_new,D,C,nbrOfRealizations,N,K,L,p,rho,1,'w');
     SE_LPMMSE = SE_calculation(w_LPMMSE,H,D_new,prelogFactor,nbrOfRealizations,...
         K,L,1, 'w');
-
-    % Compute SEs with min interference pilot allocation
-    % w_MR = MR_precoder(Hhat2,D_new,nbrOfRealizations,N,K,L,rho);
-    % SE_MR2 = SE_calculation(w_MR,H2,D_new,prelogFactor,nbrOfRealizations,...
-    %     K,L,1, 'w');
-    % % L-MMSE
-    % w_LMMSE = LMMSE_precoder(Hhat2,D_new,C2,nbrOfRealizations,N,K,L,p,rho,1,'w');
-    % SE_LMMSE2 = SE_calculation(w_LMMSE,H2,D_new,prelogFactor,nbrOfRealizations,...
-    %     K,L,1, 'w');
-    % % LP-MMSE
-    % w_LPMMSE = LPMMSE_precoder(Hhat2,D_new,D,C2,nbrOfRealizations,N,K,L,p,rho,1,'w');
-    % SE_LPMMSE2 = SE_calculation(w_LPMMSE,H2,D_new,prelogFactor,nbrOfRealizations,...
-    %     K,L,1, 'w');
     
     % Compute perfect channel knowledge SEs
     Z = zeros(N, N, L, K);
@@ -149,18 +135,12 @@ for n = 1:nbrOfSetups
     SEs_LPMMSE(:,n) = SE_LPMMSE;
     SEs_MR(:,n) = SE_MR;
 
-    % Save SE values obtained with pilot assignment method
-    % SEs_LMMSE2(:,n) = SE_LMMSE2;
-    % SEs_LPMMSE2(:,n) = SE_LPMMSE2;
-    % SEs_MR2(:,n) = SE_MR2;
-
     % Save SE values obtained with perfect channel knowledge
     SEs_LMMSE_perf(:,n) = SE_LMMSE_perf;
     SEs_LPMMSE_perf(:,n) = SE_LPMMSE_perf;
     SEs_MR_perf(:,n) = SE_MR_perf;   
-    
 end
-
+toc
 %% Plot simulation results
 
 % Perfect channel knowledge comparison
@@ -182,23 +162,3 @@ legend({'L-MMSE','LP-MMSE','MR', 'perfect L-MMSE', 'perfect LP-MMSE', 'perfect M
 xticks(0:1:15)
 
 grid on;
-
-% Pilot assignment comparison
-% figure;
-% hold on; box on;
-% 
-% plot(sort(SEs_LMMSE(:)),linspace(0,1,K*nbrOfSetups),'r-.','LineWidth',2);
-% plot(sort(SEs_LPMMSE(:)),linspace(0,1,K*nbrOfSetups),'k:','LineWidth',2);
-% plot(sort(SEs_MR(:)),linspace(0,1,K*nbrOfSetups),'b--','LineWidth',2);
-% 
-% plot(sort(SEs_LMMSE2(:)),linspace(0,1,K*nbrOfSetups),'r','LineWidth',2);
-% plot(sort(SEs_LPMMSE2(:)),linspace(0,1,K*nbrOfSetups),'k','LineWidth',2);
-% plot(sort(SEs_MR2(:)),linspace(0,1,K*nbrOfSetups),'b','LineWidth',2);
-% 
-% xlabel('Spectral efficiency [bit/s/Hz]','Interpreter','Latex');
-% ylabel('CDF','Interpreter','Latex');
-% legend({'L-MMSE','LP-MMSE','MR', 'L-MMSE (min Interf)', 'LP-MMSE (min Interf)', 'MR (min Interf)'},...
-%         'Interpreter','Latex','Location','SouthEast');
-% xticks(0:1:15)
-% 
-% grid on;
