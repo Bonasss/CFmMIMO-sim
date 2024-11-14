@@ -1,8 +1,5 @@
 # PAC
 
-![SE_own](https://gits-15.sys.kth.se/storage/user/23557/files/89f90ffd-1dc2-47c3-b177-9dafa716e61f)
-
-
 ## Phase 1
 
 ### Scenario generation

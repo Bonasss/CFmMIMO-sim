@@ -1,4 +1,10 @@
-% close all;
+%% Script for testing the SE calculation functions
+%  This script compares the SEs obtained with the L-MMSE, LP-MMSE, and MR
+%  precoding schemes for the Cell-Free Massive MIMO. 
+%  It also compares two different pilot assignment methods, one
+%  with random pilot allocation and one with local minimum interference assignment.
+
+close all;
 clear;
 clc;
 
@@ -8,19 +14,19 @@ addpath("./functions/")
 %% Define simulation setup
 
 %Number of Monte-Carlo setups
-nbrOfSetups = 2;
+nbrOfSetups = 50;
 
 %Number of channel realizations per setup
 nbrOfRealizations = 100;
 
 %Number of APs 
-L = 64;
+L = 16;
 
 %Number of antennas per AP
 N = 4;
 
 %Number of UEs in the network
-K = 16;
+K = 40;
 
 distanceVertical = 10;
 
@@ -73,6 +79,7 @@ tic
 for n = 1:nbrOfSetups
     
     %Display simulation progress
+    clc
     disp(['Setup ' num2str(n) ' out of ' num2str(nbrOfSetups)]);
 
     % Generate scenario, APs on a grid, with network centric clusters and UE uniformly distributed in the area
@@ -119,11 +126,11 @@ for n = 1:nbrOfSetups
     SEs_LMMSE(:,n) = SE_LMMSE;
     SEs_LPMMSE(:,n) = SE_LPMMSE;
     SEs_MR(:,n) = SE_MR;
-    
-    % % Save SE values obtained with pilot assignment method
-    % SEs_LMMSE2(:,n) = SE_LMMSE2;
-    % SEs_LPMMSE2(:,n) = SE_LPMMSE2;
-    % SEs_MR2(:,n) = SE_MR2;
+
+    % Save SE values obtained with pilot assignment method
+    SEs_LMMSE2(:,n) = SE_LMMSE2;
+    SEs_LPMMSE2(:,n) = SE_LPMMSE2;
+    SEs_MR2(:,n) = SE_MR2;
 
     % Save SE values obtained with perfect channel knowledge
     SEs_LMMSE_perf(:,n) = SE_LMMSE_perf;
@@ -157,21 +164,21 @@ xticks(0:1:15)
 grid on;
 
 % Pilot assignment comparison
-% figure;
-% hold on; box on;
-% 
-% plot(sort(SEs_LMMSE(:)),linspace(0,1,K*nbrOfSetups),'r-.','LineWidth',2);
-% plot(sort(SEs_LPMMSE(:)),linspace(0,1,K*nbrOfSetups),'k:','LineWidth',2);
-% plot(sort(SEs_MR(:)),linspace(0,1,K*nbrOfSetups),'b--','LineWidth',2);
-% 
-% plot(sort(SEs_LMMSE2(:)),linspace(0,1,K*nbrOfSetups),'r','LineWidth',2);
-% plot(sort(SEs_LPMMSE2(:)),linspace(0,1,K*nbrOfSetups),'k','LineWidth',2);
-% plot(sort(SEs_MR2(:)),linspace(0,1,K*nbrOfSetups),'b','LineWidth',2);
-% 
-% xlabel('Spectral efficiency [bit/s/Hz]','Interpreter','Latex');
-% ylabel('CDF','Interpreter','Latex');
-% legend({'L-MMSE','LP-MMSE','MR', 'L-MMSE (min Interf)', 'LP-MMSE (min Interf)', 'MR (min Interf)'},...
-%         'Interpreter','Latex','Location','SouthEast');
-% xticks(0:1:15)
-% 
-% grid on;
+figure;
+hold on; box on;
+
+plot(sort(SEs_LMMSE(:)),linspace(0,1,K*nbrOfSetups),'r-.','LineWidth',2);
+plot(sort(SEs_LPMMSE(:)),linspace(0,1,K*nbrOfSetups),'k:','LineWidth',2);
+plot(sort(SEs_MR(:)),linspace(0,1,K*nbrOfSetups),'b--','LineWidth',2);
+
+plot(sort(SEs_LMMSE2(:)),linspace(0,1,K*nbrOfSetups),'r','LineWidth',2);
+plot(sort(SEs_LPMMSE2(:)),linspace(0,1,K*nbrOfSetups),'k','LineWidth',2);
+plot(sort(SEs_MR2(:)),linspace(0,1,K*nbrOfSetups),'b','LineWidth',2);
+
+xlabel('Spectral efficiency [bit/s/Hz]','Interpreter','Latex');
+ylabel('CDF','Interpreter','Latex');
+legend({'L-MMSE','LP-MMSE','MR', 'L-MMSE (min Interf)', 'LP-MMSE (min Interf)', 'MR (min Interf)'},...
+        'Interpreter','Latex','Location','SouthEast');
+xticks(0:1:15)
+
+grid on;
