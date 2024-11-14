@@ -55,16 +55,15 @@ function [SE_LMMSE, SE_LPMMSE, SE_MR] = seCalculate(hhat,h,clustMat,C,prelogFact
     %Noise variance matrix
     eyeN = noiseVar * eye(numAntennas);
     
-    for n = 1:Nsim
-    
-        %L-MMSE, LP-MMSE precoding
-        for l = 1:num_AP
+    for l = 1:num_AP
             
             %Extract which UEs are served by the AP
             servedUEs = find(clustMat(l,:)==1);
-            
             Cserved = sum(C(:,:,l,servedUEs),4);
-            
+
+        for n = 1:Nsim
+    
+            %L-MMSE, LP-MMSE precoding
             V_MR = reshape(hhat(:,l,:,n),[numAntennas num_UE]);
             V_L_MMSE = p*((p*(V_MR*V_MR')+p*sum(C(:,:,l,:),4)+eyeN)\V_MR(:,servedUEs));
             V_LP_MMSE = p*((p*(V_MR(:,servedUEs)*V_MR(:,servedUEs)')+p*Cserved+eyeN)\V_MR(:,servedUEs));
