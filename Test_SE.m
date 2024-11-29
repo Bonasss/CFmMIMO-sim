@@ -1,32 +1,30 @@
-%% Script for testing the SE calculation functions
-%  This script compares the SEs obtained with the L-MMSE, LP-MMSE, and MR
-%  precoding schemes for the Cell-Free Massive MIMO. 
-%  It also compares two different pilot assignment methods, one
-%  with random pilot allocation and one with local minimum interference assignment.
+%% main_simulation.m
+% Calculate the spectral efficiency of a cell-free massive MIMO network with dynamic clustering and 
+% compare it to the case with hard clustering. The pilot assignment is done with local minimum interference
 
 close all;
 clear;
 clc;
 
 rng(42)
-addpath("./functions/")
+addpath("./functions/") 
 
 %% Define simulation setup
 
 %Number of Monte-Carlo setups
-nbrOfSetups = 50;
+nbrOfSetups = 20; 
 
 %Number of channel realizations per setup
-nbrOfRealizations = 100;
+nbrOfRealizations = 100; 
 
 %Number of APs 
-L = 16;
+L = 49;
 
 %Number of antennas per AP
 N = 4;
 
 %Number of UEs in the network
-K = 40;
+% K = 64; 
 
 distanceVertical = 10;
 
@@ -36,7 +34,7 @@ tau_c = 100;
 %Length of pilot sequences
 tau_p = 8;
 
-prelogFactor = (1-tau_p/tau_c);
+prelogFactor = (1 - tau_p / tau_c);
 
 %% Propagation parameters
 
@@ -62,123 +60,135 @@ sigma_sf = 4;
 %Size of the coverage area (as a square with wrap-around)
 squareLength = 1000; %meter
 
-% preallocate results
-SEs_LMMSE = zeros(K,nbrOfSetups);
-SEs_LPMMSE = zeros(K,nbrOfSetups);
-SEs_MR = zeros(K,nbrOfSetups);
+%Parameter for DCC
+N0 = -174 + 10 * log10(bw) + noiseFigure;
+APsPerCluster = 4;
+%maxLoadPerAP = 5;
 
-SEs_LMMSE2 = zeros(K,nbrOfSetups);
-SEs_LPMMSE2 = zeros(K,nbrOfSetups);
-SEs_MR2 = zeros(K,nbrOfSetups);
+% Define K_values
+K_values = 10:10:140; 
+num_K = length(K_values);
 
-SEs_LMMSE_perf = zeros(K,nbrOfSetups);
-SEs_LPMMSE_perf = zeros(K,nbrOfSetups);
-SEs_MR_perf = zeros(K,nbrOfSetups);
+% Initialize results arrays
+SEs_LMMSE = zeros(num_K, 1);
+
+
+SEs_LMMSE_DCC_LB = zeros(num_K, 1);
+
+
+SEs_LMMSE_DCC = zeros(num_K, 1);
 
 tic
-for n = 1:nbrOfSetups
+for k_idx = 1:num_K
+    K = K_values(k_idx); 
+
+    SEs_LMMSE_setup = zeros(K, nbrOfSetups);
+
+    SEs_LMMSE_DCC_LB_setup = zeros(K, nbrOfSetups);
+
+    SEs_LMMSE_DCC_setup = zeros(K, nbrOfSetups);
+
+    for n = 1:nbrOfSetups
+        %Display simulation progress
+        clc
+        disp(['K = ' num2str(K) ', Setup ' num2str(n) ' out of ' num2str(nbrOfSetups)]);
+
+        % Generate scenario
+        [distances, APclusters, APx, APy, UEx, UEy] = generateScenarioHardClusters(L, K, ...
+            squareLength, distanceVertical);
+
+        [R, gainOverNoisedB] = channelModelingNorm(L, K, N, distances, bw, noiseFigure, ...
+                                      alpha, constantTerm, sigma_sf, 0);
+        % Form the two clustering matrices
+        [UEclusters, D] = assignPredefinedClusters(gainOverNoisedB, APclusters);
+        
+        % Dynamic Clustering with Load Balancing (DCC_LB)
+        D_DCC_LB = dynamicClusterAssignment(gainOverNoisedB, L, K, APsPerCluster);
+        
+        % Dynamic Clustering without Load Balancing (DCC)
+        D_DCC = dynamicClustering_withoutLB(gainOverNoisedB, L, K);
+        
+        % Assign the UEs to the best AP in terms of gain (MASTER AP)
+        [~, masterIdx] = assignMaster(L, K, gainOverNoisedB);
+
+        pilotIndex = pilotAssignment(K, db2pow(gainOverNoisedB), tau_p, masterIdx);
+
+        %Generate channel realizations with estimates and estimation error correlation matrices
+        [Hhat, H, B, C] = channelEstimates(R, nbrOfRealizations, L, K, N, tau_p, pilotIndex, p);
+        [Hhat_DCC_LB, H_DCC_LB, B_DCC_LB, C_DCC_LB] = channelEstimates(R, nbrOfRealizations, L, K, N, tau_p, pilotIndex, p);
+        [Hhat_DCC, H_DCC, B_DCC, C_DCC] = channelEstimates(R, nbrOfRealizations, L, K, N, tau_p, pilotIndex, p);
+
+        %% Cell-Free Massive MIMO with DCC
+
+        rho = powerAllocation(gainOverNoisedB, rho_tot, L, K, D);
+        rho_DCC_LB = powerAllocation(gainOverNoisedB, rho_tot, L, K, D_DCC_LB);
+        rho_DCC = powerAllocation(gainOverNoisedB, rho_tot, L, K, D_DCC);
+
+        %Compute SEs with hardcoded clusters
+        [SE_LMMSE] = seCalculate(Hhat, H, D, C, ...
+            prelogFactor, nbrOfRealizations, N, K, L, p, rho, 1, "w");
+
+        % Compute SEs with dynamic clustering and load balancing (DCC_LB)
+        [SE_LMMSE_DCC_LB] = seCalculate(Hhat_DCC_LB, H_DCC_LB, D_DCC_LB, C_DCC_LB, ...
+            prelogFactor, nbrOfRealizations, N, K, L, p, rho_DCC_LB, 1, "w");
+
+        % Compute SEs with dynamic clustering without load balancing (DCC)
+        [SE_LMMSE_DCC] = seCalculate(Hhat_DCC, H_DCC, D_DCC, C_DCC, ...
+            prelogFactor, nbrOfRealizations, N, K, L, p, rho_DCC, 1, "w");
+
+        % Save SE values obtained with channel estimates
+        SEs_LMMSE_setup(:, n) = SE_LMMSE;
+       
+
+        % Save SE values obtained with dynamic clustering and load balancing
+        SEs_LMMSE_DCC_LB_setup(:, n) = SE_LMMSE_DCC_LB;
+      
+
+        % Save SE values obtained with dynamic clustering without load balancing
+        SEs_LMMSE_DCC_setup(:, n) = SE_LMMSE_DCC;
+   
+    end
     
-    %Display simulation progress
-    clc
-    disp(['Setup ' num2str(n) ' out of ' num2str(nbrOfSetups)]);
+    SEs_LMMSE(k_idx) = mean(SEs_LMMSE_setup(:));
+    SEs_LMMSE_DCC_LB(k_idx) = mean(SEs_LMMSE_DCC_LB_setup(:));
+    SEs_LMMSE_DCC(k_idx) = mean(SEs_LMMSE_DCC_setup(:));
 
-    % Generate scenario, APs on a grid, with network centric clusters and UE uniformly distributed in the area
-    [distances, APclusters, APx, APy,  UEx, UEy] = generateScenarioHardClusters(L, K, ...
-        squareLength, distanceVertical);
+    % 95%likely
+    %SEs_LMMSE(k_idx) = prctile(SEs_LMMSE_setup(:), 5);
 
+    %SEs_LMMSE_DCC_LB(k_idx) = prctile(SEs_LMMSE_DCC_LB_setup(:), 5);
+   
+    %SEs_LMMSE_DCC(k_idx) = prctile(SEs_LMMSE_DCC_setup(:), 5);
 
-    [R, gainOverNoisedB] = channelModelingNorm(L,K, N, distances, bw, noiseFigure, ...
-                                  alpha, constantTerm, sigma_sf, 0);
-
-    % Assign the UEs to the best AP in terms of gain (MASTER AP)
-    [UEclusters, D] = assignPredefinedClusters(gainOverNoisedB, APclusters);
-    [~, masterIdx] = assignMaster(L, K, gainOverNoisedB);
-
-    pilotIndexRand = (mod(1:K, tau_p) + 1).';
-    pilotIndexMinGain = pilotAssignment(K, db2pow(gainOverNoisedB), tau_p, masterIdx);
-    
-    %Generate channel realizations with estimates and estimation
-    
-    %error correlation matrices
-    [Hhat,H,B,C] = channelEstimates(R,nbrOfRealizations,L,K,N,tau_p,pilotIndexRand,p);
-    [Hhat2,H2,B2,C2] = channelEstimates(R,nbrOfRealizations,L,K,N,tau_p,pilotIndexMinGain,p);
-    
-    %% Cell-Free Massive MIMO with DCC
-
-    rho = powerAllocation(gainOverNoisedB, rho_tot, L, K, D);
-
-     %Compute SEs with random pilot allocation
-    [SE_LMMSE, SE_LPMMSE, SE_MR] = seCalculate(Hhat,H,D,C,...
-        prelogFactor,nbrOfRealizations,N,K,L,p,rho, 1, "w");
-    
-    % Compute SEs with min interference pilot allocation
-    [SE_LMMSE2, SE_LPMMSE2, SE_MR2] = seCalculate(Hhat2, H2,D,C2,...
-        prelogFactor,nbrOfRealizations,N,K,L,p,rho, 1, "w");
-
-    % Compute perfect channel knowledge SEs
-    Z = zeros(N, N, L, K);
-
-    [SE_LMMSE_perf, SE_LPMMSE_perf, SE_MR_perf] = seCalculate(H,H,D,Z,...
-        prelogFactor,nbrOfRealizations,N,K,L,p,rho, 1, "w");
-
-    
-    % Save SE values obtained with channel estimates
-    SEs_LMMSE(:,n) = SE_LMMSE;
-    SEs_LPMMSE(:,n) = SE_LPMMSE;
-    SEs_MR(:,n) = SE_MR;
-
-    % Save SE values obtained with pilot assignment method
-    SEs_LMMSE2(:,n) = SE_LMMSE2;
-    SEs_LPMMSE2(:,n) = SE_LPMMSE2;
-    SEs_MR2(:,n) = SE_MR2;
-
-    % Save SE values obtained with perfect channel knowledge
-    SEs_LMMSE_perf(:,n) = SE_LMMSE_perf;
-    SEs_LPMMSE_perf(:,n) = SE_LPMMSE_perf;
-    SEs_MR_perf(:,n) = SE_MR_perf;   
-    
 end
 toc
+
 %% Plot simulation results
 
-niceplot
 
-% Perfect channel knowledge comparison
 figure;
 hold on; box on;
 
-plot(sort(SEs_LMMSE(:)),linspace(0,1,K*nbrOfSetups),'r-.','LineWidth',2);
-plot(sort(SEs_LPMMSE(:)),linspace(0,1,K*nbrOfSetups),'k:','LineWidth',2);
-plot(sort(SEs_MR(:)),linspace(0,1,K*nbrOfSetups),'b--','LineWidth',2);
 
-plot(sort(SEs_LMMSE_perf(:)),linspace(0,1,K*nbrOfSetups),'r','LineWidth',2);
-plot(sort(SEs_LPMMSE_perf(:)),linspace(0,1,K*nbrOfSetups),'k','LineWidth',2);
-plot(sort(SEs_MR_perf(:)),linspace(0,1,K*nbrOfSetups),'b','LineWidth',2);
+K_interp = 20:1:140; 
 
-xlabel('Spectral efficiency [bit/s/Hz]','Interpreter','Latex');
-ylabel('CDF','Interpreter','Latex');
-legend({'L-MMSE','LP-MMSE','MR', 'perfect L-MMSE', 'perfect LP-MMSE', 'perfect MR'},...
-        'Interpreter','Latex','Location','SouthEast');
-xticks(0:1:15)
+% interp1
+SEs_LMMSE_interp = interp1(K_values, SEs_LMMSE, K_interp, 'spline');
 
-grid on;
+SEs_LMMSE_DCC_LB_interp = interp1(K_values, SEs_LMMSE_DCC_LB, K_interp, 'spline');
 
-% Pilot assignment comparison
-figure;
-hold on; box on;
+SEs_LMMSE_DCC_interp = interp1(K_values, SEs_LMMSE_DCC, K_interp, 'spline');
 
-plot(sort(SEs_LMMSE(:)),linspace(0,1,K*nbrOfSetups),'r-.','LineWidth',2);
-plot(sort(SEs_LPMMSE(:)),linspace(0,1,K*nbrOfSetups),'k:','LineWidth',2);
-plot(sort(SEs_MR(:)),linspace(0,1,K*nbrOfSetups),'b--','LineWidth',2);
 
-plot(sort(SEs_LMMSE2(:)),linspace(0,1,K*nbrOfSetups),'r','LineWidth',2);
-plot(sort(SEs_LPMMSE2(:)),linspace(0,1,K*nbrOfSetups),'k','LineWidth',2);
-plot(sort(SEs_MR2(:)),linspace(0,1,K*nbrOfSetups),'b','LineWidth',2);
+plot(K_interp, SEs_LMMSE_interp, 'r-','LineWidth',2);
 
-xlabel('Spectral efficiency [bit/s/Hz]','Interpreter','Latex');
-ylabel('CDF','Interpreter','Latex');
-legend({'L-MMSE','LP-MMSE','MR', 'L-MMSE (min Interf)', 'LP-MMSE (min Interf)', 'MR (min Interf)'},...
-        'Interpreter','Latex','Location','SouthEast');
-xticks(0:1:15)
 
+plot(K_interp, SEs_LMMSE_DCC_LB_interp, 'g--','LineWidth',2);
+
+plot(K_interp, SEs_LMMSE_DCC_interp, 'b-.','LineWidth',2);
+
+xlabel('Number of UEs');
+ylabel('average Spectral efficiency [bit/s/Hz]');
+legend({'L-MMSE (HC)', 'L-MMSE (DCC_LB)', 'L-MMSE (DCC)'},...
+        'Location','NorthEast');
 grid on;
