@@ -17,13 +17,13 @@ nbrOfSetups = 50;
 nbrOfRealizations = 100;
 
 %Number of APs 
-L = 36;
+L = 49;
 
 %Number of antennas per AP
 N = 4;
 
 %Number of UEs in the network
-K = 20;
+K = 36;
 
 distanceVertical = 10;
 
@@ -59,10 +59,19 @@ sigma_sf = 4;
 %Size of the coverage area (as a square with wrap-around)
 squareLength = 1000; %meter
 
+%Parameter for DCC
+N0 = -174 + 10*log10(bw) + noiseFigure;
+APsPerCluster = 4;
+maxLoadPerAP = 5;
+
 % preallocate results
 SEs_LMMSE = zeros(K,nbrOfSetups);
 SEs_LPMMSE = zeros(K,nbrOfSetups);
 SEs_MR = zeros(K,nbrOfSetups);
+
+SEs_LMMSE_DCC_LB = zeros(K,nbrOfSetups);
+SEs_LPMMSE_DCC_LB = zeros(K,nbrOfSetups);
+SEs_MR_DCC_LB = zeros(K,nbrOfSetups);
 
 SEs_LMMSE_DCC = zeros(K,nbrOfSetups);
 SEs_LPMMSE_DCC = zeros(K,nbrOfSetups);
@@ -82,12 +91,15 @@ for n = 1:nbrOfSetups
 
     [R, gainOverNoisedB] = channelModelingNorm(L,K, N, distances, bw, noiseFigure, ...
                                   alpha, constantTerm, sigma_sf, 0);
-
     % Form the two clustering matrices
     [UEclusters, D] = assignPredefinedClusters(gainOverNoisedB, APclusters);
     %[D_DCC,APclusters_DCC, UEclusters_DCC] = dynamicClusterAssignment(gainOverNoisedB, L, K, APx, APy, UEx, UEy);
-    D_DCC = dynamicClustering(gainOverNoisedB, L, K);
-    
+    D_DCC_LB = dynamicClusterAssignment(gainOverNoisedB, L, K, APsPerCluster,  maxLoadPerAP);
+    D_DCC = dynamicClustering_withoutLB(gainOverNoisedB, L, K);
+
+    differenceMatrix = D_DCC_LB - D_DCC;
+    numDifferences = sum(sum(D_DCC_LB ~= D_DCC));
+    fprintf('different connection with D_DCC_LB and D_DCC ：%d\n', numDifferences);
     % Assign the UEs to the best AP in terms of gain (MASTER AP)
     [~, masterIdx] = assignMaster(L, K, gainOverNoisedB);
 
@@ -97,18 +109,23 @@ for n = 1:nbrOfSetups
     
     %error correlation matrices
     [Hhat,H,B,C] = channelEstimates(R,nbrOfRealizations,L,K,N,tau_p,pilotIndex,p);
+    [Hhat_DCC_LB,H_DCC_LB,B_DCC_LB,C_DCC_LB] = channelEstimates(R,nbrOfRealizations,L,K,N,tau_p,pilotIndex,p);
     [Hhat_DCC,H_DCC,B_DCC,C_DCC] = channelEstimates(R,nbrOfRealizations,L,K,N,tau_p,pilotIndex,p);
     
     %% Cell-Free Massive MIMO with DCC
 
     rho = powerAllocation(gainOverNoisedB, rho_tot, L, K, D);
+    rho_DCC_LB = powerAllocation(gainOverNoisedB, rho_tot, L, K, D_DCC_LB);
     rho_DCC = powerAllocation(gainOverNoisedB, rho_tot, L, K, D_DCC);
-
+    
      %Compute SEs with hardcoded clusters
     [SE_LMMSE, SE_LPMMSE, SE_MR] = seCalculate(Hhat,H,D,C,...
         prelogFactor,nbrOfRealizations,N,K,L,p,rho, 1, "w");
     
     % Compute SEs with min interference pilot allocation
+    [SE_LMMSE_DCC_LB, SE_LPMMSE_DCC_LB, SE_MR_DCC_LB] = seCalculate(Hhat_DCC_LB, H_DCC_LB,D_DCC_LB,C_DCC_LB,...
+        prelogFactor,nbrOfRealizations,N,K,L,p,rho_DCC_LB, 1, "w");
+
     [SE_LMMSE_DCC, SE_LPMMSE_DCC, SE_MR_DCC] = seCalculate(Hhat_DCC, H_DCC,D_DCC,C_DCC,...
         prelogFactor,nbrOfRealizations,N,K,L,p,rho_DCC, 1, "w");
     
@@ -118,9 +135,13 @@ for n = 1:nbrOfSetups
     SEs_MR(:,n) = SE_MR;
 
     % Save SE values obtained with pilot assignment method
+    SEs_LMMSE_DCC_LB(:,n) = SE_LMMSE_DCC_LB;
+    SEs_LPMMSE_DCC_LB(:,n) = SE_LPMMSE_DCC_LB;
+    SEs_MR_DCC_LB(:,n) = SE_MR_DCC_LB; 
+
     SEs_LMMSE_DCC(:,n) = SE_LMMSE_DCC;
     SEs_LPMMSE_DCC(:,n) = SE_LPMMSE_DCC;
-    SEs_MR_DCC(:,n) = SE_MR_DCC;    
+    SEs_MR_DCC(:,n) = SE_MR_DCC; 
 end
 toc
 
@@ -136,13 +157,17 @@ plot(sort(SEs_LMMSE(:)),linspace(0,1,K*nbrOfSetups),'r-.','LineWidth',2);
 plot(sort(SEs_LPMMSE(:)),linspace(0,1,K*nbrOfSetups),'k:','LineWidth',2);
 plot(sort(SEs_MR(:)),linspace(0,1,K*nbrOfSetups),'b--','LineWidth',2);
 
-plot(sort(SEs_LMMSE_DCC(:)),linspace(0,1,K*nbrOfSetups),'r','LineWidth',2);
-plot(sort(SEs_LPMMSE_DCC(:)),linspace(0,1,K*nbrOfSetups),'k','LineWidth',2);
-plot(sort(SEs_MR_DCC(:)),linspace(0,1,K*nbrOfSetups),'b','LineWidth',2);
+plot(sort(SEs_LMMSE_DCC_LB(:)),linspace(0,1,K*nbrOfSetups),'r','LineWidth',2);
+plot(sort(SEs_LPMMSE_DCC_LB(:)),linspace(0,1,K*nbrOfSetups),'k','LineWidth',2);
+plot(sort(SEs_MR_DCC_LB(:)),linspace(0,1,K*nbrOfSetups),'b','LineWidth',2);
+
+plot(sort(SEs_LMMSE_DCC(:)),linspace(0,1,K*nbrOfSetups),'r-.','LineWidth',2);
+plot(sort(SEs_LPMMSE_DCC(:)),linspace(0,1,K*nbrOfSetups),'k-.','LineWidth',2);
+plot(sort(SEs_MR_DCC(:)),linspace(0,1,K*nbrOfSetups),'b-.','LineWidth',2);
 
 xlabel('Spectral efficiency [bit/s/Hz]');
 ylabel('CDF','Interpreter','Latex');
-legend({'L-MMSE (HC)','LP-MMSE (HC)','MR (HC)', 'L-MMSE (DCC)', 'LP-MMSE (DCC)', 'MR (DCC)'},...
+legend({'L-MMSE (HC)','LP-MMSE (HC)','MR (HC)', 'L-MMSE (DCC_LB)', 'LP-MMSE (DCC_LB)', 'MR (DCC_LB)', 'L-MMSE (DCC)', 'LP-MMSE (DCC)', 'MR (DCC)'},...
         'Location','SouthEast');
 xticks(0:1:15)
 
