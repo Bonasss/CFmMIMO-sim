@@ -1,11 +1,12 @@
-function D = dynamicClusterAssignment_new(gain, numAP, numUE, APsPerCluster)
-    % Dynamic clustering algorithm with added constraints as per the request.
+function D = dynamicClusterAssignment(gain, numAP, numUE, APsPerCluster, pilotAssignments)
+    % Dynamic clustering algorithm with added constraints and pilot control.
 
     % Input parameters:
     % gain          : [numAP x numUE] Gain matrix
     % numAP         : Number of Access Points (APs)
     % numUE         : Number of User Equipments (UEs)
     % APsPerCluster : Number of APs per cluster
+    % pilotAssignments : [1 x numUE] Pilot assignments for UEs (e.g., integers representing pilot codes)
 
     % Output parameters:
     % D : [numAP x numUE] Assignment matrix
@@ -79,7 +80,7 @@ function D = dynamicClusterAssignment_new(gain, numAP, numUE, APsPerCluster)
             else
                 % For normal connection, only assign if the gain is within threshold_gain dB of max gain
                 if AP_load(ap_idx) < maxLoadPerAP
-                    if gain_ap_ue >= (max_gain + 0.1*max_gain ) % Only assign if gain is within threshold_gain dB of max gain
+                    if gain_ap_ue >= (max_gain - threshold_gain)
                         D(ap_idx, ue_index) = 1;
                         AP_load(ap_idx) = AP_load(ap_idx) + 1;
                         assigned_APs = assigned_APs + 1;
@@ -95,45 +96,33 @@ function D = dynamicClusterAssignment_new(gain, numAP, numUE, APsPerCluster)
         end
     end
 
-    % =================== Handle overloaded APs ===================
+    % =================== Handle pilot conflicts ===================
     for ap_idx = 1:numAP
-        if AP_load(ap_idx) > maxLoadPerAP
-            connected_UEs = find(D(ap_idx, :) == 1);
+        connected_UEs = find(D(ap_idx, :) == 1);
+        if numel(connected_UEs) > 1
+            % Check for duplicate pilot assignments
+            [unique_pilots, ~, pilot_counts] = unique(pilotAssignments(connected_UEs));
+            duplicate_pilots = unique_pilots(histcounts(pilot_counts, 1:length(unique_pilots) + 1) > 1);
 
-            % Separate high-gain connections from others
-            highGainUEs = connected_UEs(isHighGainConnection(ap_idx, connected_UEs));
-            otherUEs = setdiff(connected_UEs, highGainUEs);
+            for pilot = duplicate_pilots'
+                % Identify UEs with the conflicting pilot
+                conflicting_UEs = connected_UEs(pilotAssignments(connected_UEs) == pilot);
 
-            % Number of connections to release
-            num_to_release = AP_load(ap_idx) - maxLoadPerAP;
+                % Drop the UE with the lowest gain (without considering load)
+                [~, min_gain_idx] = min(gain(ap_idx, conflicting_UEs));
+                ue_to_drop = conflicting_UEs(min_gain_idx);
 
-            % Attempt to release non-high-gain connections
-            if ~isempty(otherUEs)
-                % Sort by gain in ascending order
-                gains_otherUEs = gain(ap_idx, otherUEs);
-                [~, sorted_indices] = sort(gains_otherUEs, 'ascend');
-                ues_to_release = otherUEs(sorted_indices);
+                % Remove the UE from this AP
+                D(ap_idx, ue_to_drop) = 0;
+                AP_load(ap_idx) = AP_load(ap_idx) - 1;
+                fprintf('Pilot conflict resolved: Dropped UE %d from AP %d due to pilot conflict.\n', ue_to_drop, ap_idx);
 
-                % Release connections one by one until AP load is within the limit
-                for idx = 1:length(ues_to_release)
-                    if num_to_release <= 0
-                        break;
-                    end
-                    ue_idx = ues_to_release(idx);
-                    D(ap_idx, ue_idx) = 0;
-                    AP_load(ap_idx) = AP_load(ap_idx) - 1;
-                    num_to_release = num_to_release - 1;
-                    isHighGainConnection(ap_idx, ue_idx) = false;
-                    % Released UEs will attempt reassignment later
-                end
+                
             end
         end
     end
 
-
-
     % =================== Debugging Information ===================
-    % Output the number of APs assigned to each UE and the load of each AP
     for ue_index = 1:numUE
         assigned_APs = sum(D(:, ue_index));
         fprintf('UE %d is assigned to %d AP(s).\n', ue_index, assigned_APs);
