@@ -23,7 +23,7 @@ L = 49;
 N = 4;
 
 %Number of UEs in the network
-K = 36;
+K = 49;
 
 distanceVertical = 10;
 
@@ -69,7 +69,7 @@ SEs_LMMSE = zeros(K,nbrOfSetups);
 SEs_LPMMSE = zeros(K,nbrOfSetups);
 SEs_MR = zeros(K,nbrOfSetups);
 
-SEs_LMMSE_DCC_LB = zeros(K,nbrOfSetups);
+SEs_LMMSE_DCC_LB = zeros(K,nbrOfSetups); 
 SEs_LPMMSE_DCC_LB = zeros(K,nbrOfSetups);
 SEs_MR_DCC_LB = zeros(K,nbrOfSetups);
 
@@ -93,18 +93,18 @@ for n = 1:nbrOfSetups
                                   alpha, constantTerm, sigma_sf, 0);
     % Form the two clustering matrices
     [UEclusters, D] = assignPredefinedClusters(gainOverNoisedB, APclusters);
+      % Assign the UEs to the best AP in terms of gain (MASTER AP)
+    [~, masterIdx] = assignMaster(L, K, gainOverNoisedB);
+
+    pilotIndex = pilotAssignment(K, db2pow(gainOverNoisedB), tau_p, masterIdx);
     %[D_DCC,APclusters_DCC, UEclusters_DCC] = dynamicClusterAssignment(gainOverNoisedB, L, K, APx, APy, UEx, UEy);
-    D_DCC_LB = dynamicClusterAssignment(gainOverNoisedB, L, K, APsPerCluster,  maxLoadPerAP);
+    D_DCC_LB = dynamicClusterAssignment(gainOverNoisedB, L, K, APsPerCluster,pilotIndex);
     D_DCC = dynamicClustering_withoutLB(gainOverNoisedB, L, K);
 
     differenceMatrix = D_DCC_LB - D_DCC;
     numDifferences = sum(sum(D_DCC_LB ~= D_DCC));
     fprintf('different connection with D_DCC_LB and D_DCC ：%d\n', numDifferences);
-    % Assign the UEs to the best AP in terms of gain (MASTER AP)
-    [~, masterIdx] = assignMaster(L, K, gainOverNoisedB);
 
-    pilotIndex = pilotAssignment(K, db2pow(gainOverNoisedB), tau_p, masterIdx);
-    
     %Generate channel realizations with estimates and estimation
     
     %error correlation matrices
@@ -153,21 +153,21 @@ niceplot
 figure;
 hold on; box on;
 
-plot(sort(SEs_LMMSE(:)),linspace(0,1,K*nbrOfSetups),'r-.','LineWidth',2);
-plot(sort(SEs_LPMMSE(:)),linspace(0,1,K*nbrOfSetups),'k:','LineWidth',2);
-plot(sort(SEs_MR(:)),linspace(0,1,K*nbrOfSetups),'b--','LineWidth',2);
+%plot(sort(SEs_LMMSE(:)),linspace(0,1,K*nbrOfSetups),'r-.','LineWidth',2);
+plot(sort(SEs_LPMMSE(:)),linspace(0,1,K*nbrOfSetups),'r','LineWidth',2);
+%plot(sort(SEs_MR(:)),linspace(0,1,K*nbrOfSetups),'b--','LineWidth',2);
 
-plot(sort(SEs_LMMSE_DCC_LB(:)),linspace(0,1,K*nbrOfSetups),'r','LineWidth',2);
+%plot(sort(SEs_LMMSE_DCC_LB(:)),linspace(0,1,K*nbrOfSetups),'r','LineWidth',2);
 plot(sort(SEs_LPMMSE_DCC_LB(:)),linspace(0,1,K*nbrOfSetups),'k','LineWidth',2);
-plot(sort(SEs_MR_DCC_LB(:)),linspace(0,1,K*nbrOfSetups),'b','LineWidth',2);
+%plot(sort(SEs_MR_DCC_LB(:)),linspace(0,1,K*nbrOfSetups),'b','LineWidth',2);
 
-plot(sort(SEs_LMMSE_DCC(:)),linspace(0,1,K*nbrOfSetups),'r-.','LineWidth',2);
-plot(sort(SEs_LPMMSE_DCC(:)),linspace(0,1,K*nbrOfSetups),'k-.','LineWidth',2);
-plot(sort(SEs_MR_DCC(:)),linspace(0,1,K*nbrOfSetups),'b-.','LineWidth',2);
+%plot(sort(SEs_LMMSE_DCC(:)),linspace(0,1,K*nbrOfSetups),'r-.','LineWidth',2);
+plot(sort(SEs_LPMMSE_DCC(:)),linspace(0,1,K*nbrOfSetups),'b','LineWidth',2);
+%plot(sort(SEs_MR_DCC(:)),linspace(0,1,K*nbrOfSetups),'b-.','LineWidth',2);
 
 xlabel('Spectral efficiency [bit/s/Hz]');
 ylabel('CDF','Interpreter','Latex');
-legend({'L-MMSE (HC)','LP-MMSE (HC)','MR (HC)', 'L-MMSE (DCC_LB)', 'LP-MMSE (DCC_LB)', 'MR (DCC_LB)', 'L-MMSE (DCC)', 'LP-MMSE (DCC)', 'MR (DCC)'},...
+legend({'LP-MMSE (HC)', 'LP-MMSE (DCC_NEW)',  'LP-MMSE (DCC)'},...
         'Location','SouthEast');
 xticks(0:1:15)
 
