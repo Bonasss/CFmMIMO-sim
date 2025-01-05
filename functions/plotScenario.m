@@ -1,59 +1,58 @@
 function plotScenario(APposx, APposy, UEposx, UEposy, APclusters, UEclusters, squareLength, masterIdx, pilotIndex)
+    % Plots the scenario with APs and UEs in a square area with wrap-around connections
 
-figure("Position", [100 20 720 720]);
-hold on;
-% Area
-% rectangle('Position', [0, 0, squareLength, squareLength], 'EdgeColor', 'k', 'LineWidth', 2);
-axis([0 squareLength 0 squareLength]);
-% APs
-scatter(APposx, APposy, [], APclusters, 'filled', 'v', 'SizeData', 80,...
-    'MarkerEdgeColor', 'k','DisplayName', 'APs');
-%UEs
-scatter(UEposx, UEposy, [], UEclusters, 'filled', 'o', 'SizeData', 80, ...
-    'MarkerEdgeColor', 'k', 'DisplayName', 'UEs');
+    figure("Position", [100 20 720 720]);
+    hold on;
+    axis([0 squareLength 0 squareLength]);
 
-xlabel(['X Position (', num2str(squareLength), ' m)']);
-ylabel(['Y Position (', num2str(squareLength), ' m)']);
-xticks(linspace(0, squareLength ,11))
-yticks(linspace(0, squareLength ,11))
+    % 获取唯一集群编号，并为每个集群分配独立颜色
+    uniqueClusters = unique(UEclusters);
+    numClusters = length(uniqueClusters);
+    colors = hsv(numClusters); % 使用 colormap 为每个集群生成颜色
 
-legend('APs', 'UEs');
+    % 按集群颜色绘制 AP 和 UE
+    for i = 1:numClusters
+        clusterColor = colors(i, :); % 颜色为 RGB 三元组
+        clusterUEs = find(UEclusters == uniqueClusters(i));
+        clusterAPs = find(APclusters == uniqueClusters(i));
 
-for k = 1:length(masterIdx)
-    UEx = UEposx(k);
-    UEy = UEposy(k);
-    APidx = masterIdx(k);
-    APx = APposx(APidx);
-    APy = APposy(APidx);
-    if (abs(UEx - APx) > squareLength/2)
-        APxP = 2*UEx - APx;
-        UExP = 2*APx - UEx;
-    else
-        APxP = APx;
-        UExP = UEx;
+        % 过滤掉超出范围的 AP 索引
+        clusterAPs = clusterAPs(clusterAPs <= length(APposx));
+
+        % 绘制 UE
+        scatter(UEposx(clusterUEs), UEposy(clusterUEs), 80, 'o', 'filled', ...
+            'MarkerEdgeColor', 'k', 'MarkerFaceColor', clusterColor, ...
+            'DisplayName', ['UE Cluster ', num2str(uniqueClusters(i))]);
+
+        % 绘制 AP
+        scatter(APposx(clusterAPs), APposy(clusterAPs), 80, 'v', 'filled', ...
+            'MarkerEdgeColor', 'k', 'MarkerFaceColor', clusterColor, ...
+            'DisplayName', ['AP Cluster ', num2str(uniqueClusters(i))]);
     end
-    
-    if (abs(UEy - APy) > squareLength/2)
-        APyP = 2*UEy - APy;
-        UEyP = 2*APy - UEy;
-    else
-        APyP = APy;
-        UEyP = UEy;
-    end
-    
-    if all([APxP APyP] == [APx APy])
-        plot([UEx APx], [UEy APy], "r--", "HandleVisibility","off")
-    else
-        plot([UEx APxP], [UEy APyP], "r--", "HandleVisibility","off")
-        plot([UExP APx], [UEyP APy], "r--", "HandleVisibility","off")
-    end
-    % text(mean([APx UEx]), mean([APy, UEy]), sprintf("%.0f", masterGain(k)))
-end
 
-for k = 1:length(pilotIndex)
-    text(UEposx(k)-8, UEposy(k), int2str(pilotIndex(k)), "HorizontalAlignment", "right")
-end
+    %master AP
+    for k = 1:length(masterIdx)
+        UEx = UEposx(k);
+        UEy = UEposy(k);
+        APidx = masterIdx(k);
+        APx = APposx(APidx);
+        APy = APposy(APidx);
+        clusterIdx = UEclusters(k);
+        clusterColor = colors(find(uniqueClusters == clusterIdx, 1), :);
 
-grid on
-box on
+        plot([UEx, APx], [UEy, APy], "r--", "Color", clusterColor, "HandleVisibility", "off");
+    end
+
+    % 绘制 pilot 分配的标签
+    for k = 1:length(pilotIndex)
+        text(UEposx(k) - 8, UEposy(k), int2str(pilotIndex(k)), "HorizontalAlignment", "right");
+    end
+
+    xlabel(['X Position (', num2str(squareLength), ' m)']);
+    ylabel(['Y Position (', num2str(squareLength), ' m)']);
+    xticks(linspace(0, squareLength, 11));
+    yticks(linspace(0, squareLength, 11));
+    legend();
+    grid on;
+    box on;
 end
