@@ -1,5 +1,3 @@
-%% Script for visualizing how DCC methods affect the scenario
-
 clc
 clear
 close all
@@ -8,48 +6,62 @@ addpath("./functions/")
 
 % Parameter definition
 
-rng(5)
 
 squareLength = 1000;
 
 numAP = 36;
 numUE = 16;
 numAntennas = 4;
-verticalDistance = 10;
 APsPerCluster = 3;
+verticalDistance = 10;
 
-[distances, APx, APy,  UEx, UEy] = generateScenario(numAP, numUE, ...
+
+[distances, APx, APy, UEx, UEy] = generateScenario(numAP, numUE, ...
     squareLength, verticalDistance);
 
 %% Channel modeling
 
-tau_p = 8; % Length of pilot sequences
+tau_p = 4; % Length of pilot sequences
 
 % Channel modeling
 [~, betas, ~] = channelModeling(...
     numAP, numUE, numAntennas, distances);
 B = zeros(numAntennas, numAntennas, numAP, numUE);
 
-% Assign the UEs to the cluster of the AP with the max gain wrt to them
-% [UEclusters, clustMat] = assignPredefinedClusters(betas, APclusters);
-
 % Dynamic clustering based on best gains
-%[D, APclusters, UEclusters] = dynamicClusterAssignment(betas, numAP, numUE, APx, APy, UEx, UEy);
-clustMat = dynamicClustering(betas, numAP, numUE, APsPerCluster);
 
+[masterGain, masterIdx] = assignMaster(numAP, numUE, betas);
+pilotIndexRand = (mod(1:numUE, tau_p) + 1).';
+pilotIndex1 = pilotAssignment(numUE, db2pow(betas), tau_p, masterIdx);
+D1 = dynamicClusterAssignment(betas, numAP, numUE, APsPerCluster, pilotIndex1);
+ueindexdcc_new = 1:numUE
+disp(masterIdx)
 
 % Assign master AP
 [masterGain, masterIdx] = assignMaster(numAP, numUE, betas);
-
 pilotIndex = pilotAssignment(numUE, db2pow(betas), tau_p, masterIdx);
+D2 = dynamicClustering_withoutLB(betas, numAP, numUE, APsPerCluster);
+ueindexdcc_withoutlb = 1:numUE
+disp(masterIdx)
 
-%% Plots
+niceplot;
+plotScenario1(APx, APy, UEx, UEy, D1, 1:numUE, squareLength, masterIdx, pilotIndex)
+legend('show', 'Location', 'Best');
+title('AP-UE Connections (DCC_new and Pilot Assignment Method (Greedy))', 'FontWeight', 'bold', 'FontSize', 12);
+xlabel('X Coordinate (meters)', 'FontWeight', 'bold');
+ylabel('Y Coordinate (meters)', 'FontWeight', 'bold');
+xlim([0, squareLength]);
+ylim([0, squareLength]);
+grid on;
+hold off;
+plotScenario1(APx, APy, UEx, UEy, D2, 1:numUE, squareLength, masterIdx, pilotIndex)
 
-niceplot
-
-% Scenario plot
-%plotScenario(APx, APy, UEx, UEy, APclusters, UEclusters, squareLength, masterIdx, pilotIndex);
-plotScenario1(APx, APy, UEx, UEy, clustMat, 1:numUE, squareLength, masterIdx, pilotIndex)
-%title("Random pilot assignment")
-% devPlotScenario(APx, APy, UEx, UEy, APclusters, UEclusters, squareLength, masterIdx, pilotIndex)
-%title("Min Interference assignment")
+% Legend and Labels
+legend('show', 'Location', 'Best');
+title('AP-UE Connections (DCC Pilot Assignment Method (Greedy))', 'FontWeight', 'bold', 'FontSize', 12);
+xlabel('X Coordinate (meters)', 'FontWeight', 'bold');
+ylabel('Y Coordinate (meters)', 'FontWeight', 'bold');
+xlim([0, squareLength]);
+ylim([0, squareLength]);
+grid on;
+hold off;
