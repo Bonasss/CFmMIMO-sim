@@ -1,4 +1,4 @@
-function D = dynamicClusterAssignment(gain, numAP, numUE, APsPerCluster, pilotAssignments)
+function D = dynamicClusterAssignment(gain, numAP, numUE, APsPerCluster, pilotIndex)
     % Dynamic clustering algorithm with added constraints and pilot control.
 
     % Input parameters:
@@ -101,12 +101,12 @@ function D = dynamicClusterAssignment(gain, numAP, numUE, APsPerCluster, pilotAs
         connected_UEs = find(D(ap_idx, :) == 1);
         if numel(connected_UEs) > 1
             % Check for duplicate pilot assignments
-            [unique_pilots, ~, pilot_counts] = unique(pilotAssignments(connected_UEs));
+            [unique_pilots, ~, pilot_counts] = unique(pilotIndex(connected_UEs));
             duplicate_pilots = unique_pilots(histcounts(pilot_counts, 1:length(unique_pilots) + 1) > 1);
 
             for pilot = duplicate_pilots'
                 % Identify UEs with the conflicting pilot
-                conflicting_UEs = connected_UEs(pilotAssignments(connected_UEs) == pilot);
+                conflicting_UEs = connected_UEs(pilotIndex(connected_UEs) == pilot);
 
                 % Drop the UE with the lowest gain (without considering load)
                 [~, min_gain_idx] = min(gain(ap_idx, conflicting_UEs));
