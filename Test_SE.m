@@ -101,18 +101,19 @@ for k_idx = 1:num_K
                                       alpha, constantTerm, sigma_sf, 0);
         % Form the two clustering matrices
         [UEclusters, D] = assignPredefinedClusters(gainOverNoisedB, APclusters);
+
+         % Assign the UEs to the best AP in terms of gain (MASTER AP)
+        [~, masterIdx] = assignMaster(L, K, gainOverNoisedB);
+
+        pilotIndex = pilotAssignment(K, db2pow(gainOverNoisedB), tau_p, masterIdx);
         
         % Dynamic Clustering with Load Balancing (DCC_LB)
-        D_DCC_LB = dynamicClusterAssignment(gainOverNoisedB, L, K, APsPerCluster);
+        D_DCC_LB = dynamicClusterAssignment(gainOverNoisedB, L, K, APsPerCluster,pilotIndex);
         
         % Dynamic Clustering without Load Balancing (DCC)
         D_DCC = dynamicClustering_withoutLB(gainOverNoisedB, L, K);
         
-        % Assign the UEs to the best AP in terms of gain (MASTER AP)
-        [~, masterIdx] = assignMaster(L, K, gainOverNoisedB);
-
-        pilotIndex = pilotAssignment(K, db2pow(gainOverNoisedB), tau_p, masterIdx);
-
+ 
         %Generate channel realizations with estimates and estimation error correlation matrices
         [Hhat, H, B, C] = channelEstimates(R, nbrOfRealizations, L, K, N, tau_p, pilotIndex, p);
         [Hhat_DCC_LB, H_DCC_LB, B_DCC_LB, C_DCC_LB] = channelEstimates(R, nbrOfRealizations, L, K, N, tau_p, pilotIndex, p);
@@ -188,7 +189,7 @@ plot(K_interp, SEs_LMMSE_DCC_LB_interp, 'g--','LineWidth',2);
 plot(K_interp, SEs_LMMSE_DCC_interp, 'b-.','LineWidth',2);
 
 xlabel('Number of UEs');
-ylabel('average Spectral efficiency [bit/s/Hz]');
-legend({'L-MMSE (HC)', 'L-MMSE (DCC_LB)', 'L-MMSE (DCC)'},...
+ylabel('Average Spectral efficiency [bit/s/Hz]');
+legend({'L-MMSE (HC)', 'L-MMSE (DCC_NEW)', 'L-MMSE (DCC)'},...
         'Location','NorthEast');
 grid on;
